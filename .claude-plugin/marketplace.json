@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
       "name": "mcptape",
       "source": "./",
       "description": "Audit MCP static token tax, block Tool-Poisoning Rug-Pulls with SHA-256 contract locks, record/redact stdio & HTTP MCP sessions, and run deterministic offline CI VCR tests.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "skills": ["./skills/mcptape"]
     }
   ]

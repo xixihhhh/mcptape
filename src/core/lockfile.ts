@@ -109,7 +109,7 @@ export function buildLockedServerEntry(
   };
 }
 
-export function createLockfile(servers: LockedServerEntry[], version = '0.1.0'): McpTapeLockfile {
+export function createLockfile(servers: LockedServerEntry[], version = '0.1.1'): McpTapeLockfile {
   const map: Record<string, LockedServerEntry> = {};
   for (const s of [...servers].sort((a, b) => a.serverName.localeCompare(b.serverName))) {
     map[s.serverName] = s;

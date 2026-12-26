@@ -46,7 +46,7 @@ export async function startUiServer(opts: UiServerOptions = {}): Promise<Running
 
     if (pathname === '/api/health') {
       const tapes = discoverTapesInTarget(opts.targetPath);
-      const body = JSON.stringify({ status: 'ok', version: '0.1.0', tapes: tapes.length });
+      const body = JSON.stringify({ status: 'ok', version: '0.1.1', tapes: tapes.length });
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(body);
       return;

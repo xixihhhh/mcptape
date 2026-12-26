@@ -1,6 +1,6 @@
 {
   "name": "mcptape",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol)",
   "keywords": [
     "mcp",

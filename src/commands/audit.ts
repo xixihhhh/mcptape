@@ -246,7 +246,7 @@ export async function runAudit(opts: AuditOptions = {}): Promise<AuditReport> {
   const { score, grade } = computeRiskScore(allFindings);
 
   const report: AuditReport = {
-    version: '0.1.0',
+    version: '0.1.1',
     generatedAt: new Date().toISOString(),
     contextWindow,
     mode,

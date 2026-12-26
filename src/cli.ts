@@ -8,7 +8,7 @@ import { startUiServer } from './commands/ui.js';
 import type { LockEnforcementMode } from './types.js';
 import { ansi } from './utils/ansi.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 function printHelp(): void {
   process.stdout.write(`

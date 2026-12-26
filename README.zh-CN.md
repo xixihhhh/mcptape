@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/xixihhhh/mcptape/actions/workflows/ci.yml"><img src="https://github.com/xixihhhh/mcptape/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/xixihhhh/mcptape/releases"><img src="https://img.shields.io/github/v/release/xixihhhh/mcptape?color=22d3ee&label=release" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-34d399" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D20-818cf8" alt="Node 20+" />
-  <img src="https://img.shields.io/badge/runtime%20deps-0%20(%E9%9B%B6%E5%8E%9F%E7%94%9F%E4%BE%9D%E8%B5%96)-10b981" alt="零运行时依赖" />
+  <a href="https://github.com/xixihhhh/mcptape/releases"><img src="https://img.shields.io/github/v/release/xixihhhh/mcptape?color=F59E0B&label=release" alt="Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D20-18181B" alt="Node 20+" />
+  <img src="https://img.shields.io/badge/runtime%20deps-0%20(%E9%9B%B6%E5%8E%9F%E7%94%9F%E4%BE%9D%E8%B5%96)-22C55E" alt="零运行时依赖" />
 </p>
 
 <p align="center">

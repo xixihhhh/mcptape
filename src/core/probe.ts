@@ -21,7 +21,7 @@ export interface ProbeOptions {
   timeoutMs?: number;
 }
 
-const CLIENT_INFO = { name: 'mcptape', version: '0.1.0' };
+const CLIENT_INFO = { name: 'mcptape', version: '0.1.1' };
 const PROTOCOL_VERSION = '2025-03-26';
 
 /**
