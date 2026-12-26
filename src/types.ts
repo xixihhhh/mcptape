@@ -187,6 +187,22 @@ export type TapeRecordKind =
   | 'lock_violation'
   | 'stderr';
 
+export interface CompressionStats {
+  kind: 'tools_schema' | 'response_spill';
+  beforeTokens: number;
+  afterTokens: number;
+  tokensSaved: number;
+  savedPercent: number;
+  spillPath?: string;
+}
+
+export interface ChaosInjectionInfo {
+  type: 'delay' | 'error';
+  delayMs: number;
+  errorCode?: number;
+  errorMessage?: string;
+}
+
 export interface TapeRecord {
   seq: number;
   timestamp: string;
@@ -197,11 +213,15 @@ export interface TapeRecord {
   id?: JsonRpcId;
   method?: string;
   toolName?: string;
+  muxBackend?: string;
   latencyMs?: number;
   reqBytes?: number;
   resBytes?: number;
   estReqTokens?: number;
   estResTokens?: number;
+  tokensSaved?: number;
+  compression?: CompressionStats;
+  chaosInjected?: ChaosInjectionInfo;
   isError?: boolean;
   blocked?: boolean;
   blockReason?: string;
@@ -228,6 +248,9 @@ export interface TapeIndexEntry {
   staticTokens: number;
   runtimeTokens: number;
   totalTokens: number;
+  tokensSaved?: number;
+  spillCount?: number;
+  compressedToolList?: boolean;
   sizeBytes: number;
 }
 
@@ -241,6 +264,46 @@ export interface FirewallPolicy {
   readOnly: boolean;
   allow: string[];
   deny: string[];
+}
+
+export interface PolicyRuleConfig {
+  allow?: string[];
+  deny?: string[];
+  readOnly?: boolean;
+  maxCallsPerMinute?: number;
+  maxResponseBytes?: number;
+  denyArgPatterns?: string[];
+}
+
+export interface ServerPolicyConfig extends PolicyRuleConfig {
+  tools?: Record<string, PolicyRuleConfig>;
+}
+
+export interface DeclarativePolicyConfig {
+  version?: number;
+  defaults?: PolicyRuleConfig;
+  servers?: Record<string, ServerPolicyConfig>;
+}
+
+export interface PolicyDecision {
+  allowed: boolean;
+  code?: number;
+  rule?:
+    | 'allow'
+    | 'deny'
+    | 'readOnly'
+    | 'denyArgPatterns'
+    | 'maxCallsPerMinute'
+    | 'maxResponseBytes';
+  reason?: string;
+  matchedPattern?: string;
+}
+
+export interface ChaosConfig {
+  minDelayMs?: number;
+  maxDelayMs?: number;
+  errorRate?: number;
+  seed?: number;
 }
 
 export type LockEnforcementMode = 'block' | 'strip' | 'warn';

@@ -20,6 +20,8 @@ import {
 } from '../core/security.js';
 import { hashToolContract } from '../core/lockfile.js';
 import { renderAuditCardSvg } from '../core/svg.js';
+import { renderAuditSarif } from '../core/sarif.js';
+import { MCPTAPE_VERSION } from '../version.js';
 import {
   ansi,
   formatNumber,
@@ -38,6 +40,7 @@ export interface AuditOptions {
   timeoutMs?: number;
   contextWindow?: number;
   svgPath?: string;
+  sarifPath?: string;
   json?: boolean;
   strict?: boolean;
   budget?: number;
@@ -246,7 +249,7 @@ export async function runAudit(opts: AuditOptions = {}): Promise<AuditReport> {
   const { score, grade } = computeRiskScore(allFindings);
 
   const report: AuditReport = {
-    version: '0.1.1',
+    version: MCPTAPE_VERSION,
     generatedAt: new Date().toISOString(),
     contextWindow,
     mode,
@@ -271,10 +274,21 @@ export async function runAudit(opts: AuditOptions = {}): Promise<AuditReport> {
     fs.writeFileSync(absSvg, renderAuditCardSvg(report), 'utf8');
   }
 
+  if (opts.sarifPath) {
+    const absSarif = path.resolve(opts.sarifPath);
+    fs.mkdirSync(path.dirname(absSarif), { recursive: true });
+    const sarif = renderAuditSarif(report, cwd);
+    fs.writeFileSync(absSarif, `${JSON.stringify(sarif, null, 2)}\n`, 'utf8');
+  }
+
   return report;
 }
 
-export function formatAuditTerminalReport(report: AuditReport, svgPath?: string): string {
+export function formatAuditTerminalReport(
+  report: AuditReport,
+  svgPath?: string,
+  sarifPath?: string
+): string {
   const lines: string[] = [];
   lines.push('');
   lines.push(
@@ -390,6 +404,10 @@ export function formatAuditTerminalReport(report: AuditReport, svgPath?: string)
     lines.push('');
     lines.push(`${ansi.cyan('SVG Card written:')} ${path.resolve(svgPath)}`);
   }
+  if (sarifPath) {
+    if (!svgPath) lines.push('');
+    lines.push(`${ansi.cyan('SARIF 2.1.0 written:')} ${path.resolve(sarifPath)}`);
+  }
 
   lines.push('');
   return lines.join('\n');
@@ -400,7 +418,7 @@ export async function runAuditCommand(opts: AuditOptions): Promise<number> {
   if (opts.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
-    process.stdout.write(formatAuditTerminalReport(report, opts.svgPath));
+    process.stdout.write(formatAuditTerminalReport(report, opts.svgPath, opts.sarifPath));
   }
 
   if (opts.budget !== undefined && report.totals.staticTokens > opts.budget) {

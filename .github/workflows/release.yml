@@ -48,19 +48,20 @@ jobs:
           cat <<EOF > release-notes.md
           ## mcptape ${TAG}
 
-          **Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol).**
+          **Token-Diet Proxy, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP (Model Context Protocol).**
 
-          ### Highlights
-          - **mcptape audit**: Auto-discovers Claude Code, Cursor, Codex, Windsurf, and VS Code MCP configs; measures static context window token tax; scans tools for Tool Poisoning, invisible Unicode smuggling, credential forwarding, exfiltration hints, unpinned npx -y, and schema bloat; renders dark-theme shareable SVG cards (--svg).
-          - **mcptape wrap & mcptape proxy**: Transparent stdio and Streamable HTTP/SSE MITM proxies with zero stdout pollution, automatic secret redaction, --read-only/--allow/--deny policy firewall, and JSONL tape recording.
-          - **mcptape lock & mcptape diff**: Deterministic SHA-256 contract lockfiles that block silent Rug-Pull tool modifications (-32091) at runtime and fail CI on drift.
-          - **mcptape replay & mcptape verify**: Deterministic offline CI VCR stdio MCP server and live regression verifier.
-          - **mcptape ui**: Zero-CDN local DevTools Inspector (http://127.0.0.1:7777) featuring JSON-RPC Waterfall, Token Flamegraph, Security Findings, Schema Diff, and 1-Click Export Redacted Cassette.
-          - **Zero native addons & zero runtime dependencies**: Works across Node 20/22/24 on macOS, Linux, and Windows.
+          ### What's New in ${TAG}
+          - **Active Token-Diet Compression Middleware** (\`--compress-tools\` & \`--max-response-tokens <N>\`): Trims redundant JSON Schema noise (\`examples\`, \`\$comment\`, \`\$schema\`, boilerplate >180 chars) while preserving all parameter names, types, enums, and \`required\` arrays; spills oversized responses to \`~/.mcptape/spill/<tape>-<seq>.txt\` with bounded previews and exact token savings tracking.
+          - **Declarative Policy & Argument Firewall Engine** (\`mcptape.policy.yaml\` / \`.json\`, \`mcptape policy init\`, \`mcptape policy test\`): Per-server & per-tool \`allow\`, \`deny\`, \`readOnly\`, sliding-window \`maxCallsPerMinute\` (\`-32094\`), \`maxResponseBytes\` (\`-32095\`), and regex \`denyArgPatterns\` blocking \`rm -rf\`, \`curl.*|.*sh\`, \`.env\`, \`id_rsa\`, \`DROP TABLE\` (\`-32093\`).
+          - **Multi-Server MCP Multiplexer** (\`mcptape mux --config <mcp.json>\`): Exposes multiple backend stdio MCP servers behind ONE unified stdio MCP server with deterministic \`<server>__<tool>\` namespacing, aggregated \`tools/list\`, transparent \`tools/call\` routing, unified compression/lock/policy/chaos/tape recording, and graceful child shutdown.
+          - **Chaos & Resilience Proxy** (\`--chaos-delay-ms <min-max>\`, \`--chaos-error-rate <0..1>\`, \`--chaos-seed <N>\`): Injects deterministic latency spikes and transient JSON-RPC errors (\`-32096\`) in \`wrap\`, \`mux\`, \`proxy\`, and \`replay\`.
+          - **Live SSE Streaming + Enhanced 2026 DevTools UI** (\`mcptape ui\`): \`/api/events\` live SSE tape push, live Search & Filter bar (query/server/method/status/min-tokens), dynamic Token Savings KPI, and Side-by-Side Tape Diff (\`/api/tape-diff\`).
+          - **SARIF 2.1.0 Export & Reusable GitHub Action**: \`mcptape audit --sarif security.sarif\` for GitHub Code Scanning + root \`action.yml\` composite action (\`uses: xixihhhh/mcptape@${TAG}\`).
+          - **Zero native addons & zero runtime dependencies**: 51 passing Vitest unit + E2E tests across Node 20/22/24 on macOS, Linux, and Windows.
 
           ### Quick Install
           \`\`\`bash
-          npx mcptape audit --demo
+          npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif
           # Or install directly from this release tarball:
           npm install -g ./${TARBALL}
           \`\`\`

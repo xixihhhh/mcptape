@@ -1,5 +1,9 @@
 import path from 'node:path';
 import type {
+  ChaosConfig,
+  ChaosInjectionInfo,
+  CompressionStats,
+  DeclarativePolicyConfig,
   FirewallPolicy,
   FramingMode,
   JsonRpcId,
@@ -17,9 +21,12 @@ import {
   serializeJsonRpcFrame,
 } from '../core/framing.js';
 import { estimateJsonTokens } from '../core/tokens.js';
-import { evaluateToolFirewall, scanToolSecurity } from '../core/security.js';
+import { scanToolSecurity } from '../core/security.js';
 import { diffServerAgainstLock, readLockfile } from '../core/lockfile.js';
 import { TapeWriter } from '../core/tape.js';
+import { compressToolsList, spillOversizedResponse } from '../core/compress.js';
+import { PolicyEngine, loadPolicyFile, POLICY_TOOL_BLOCK_CODE } from '../core/policy.js';
+import { CHAOS_ERROR_CODE, createChaosEngine } from '../core/chaos.js';
 import { spawnMcpChild, terminateChildGracefully } from '../utils/process.js';
 
 export interface WrapOptions {
@@ -32,6 +39,12 @@ export interface WrapOptions {
   lockPath?: string;
   lockMode?: LockEnforcementMode;
   policy: FirewallPolicy;
+  policyPath?: string;
+  declarativePolicy?: DeclarativePolicyConfig;
+  compressTools?: boolean;
+  maxResponseTokens?: number;
+  spillDir?: string;
+  chaos?: ChaosConfig;
   quiet?: boolean;
   cwd?: string;
   env?: Record<string, string>;
@@ -44,10 +57,12 @@ interface InFlightRequest {
   reqBytes: number;
   estReqTokens: number;
   framing: FramingMode;
+  chaosInjected?: ChaosInjectionInfo;
 }
 
 /**
- * Transparent stdio MCP MITM Proxy + Anti-Rug-Pull Lock + Policy Firewall + JSONL Recorder.
+ * Transparent stdio MCP MITM Proxy + Anti-Rug-Pull Lock + Declarative Policy Firewall
+ * + Active Token-Diet Compression + Chaos Proxy + JSONL Recorder.
  *
  * INVARIANT: stdout is 100% reserved for MCP JSON-RPC frames between client and upstream server.
  * Zero proxy diagnostics are ever emitted to stdout.
@@ -63,6 +78,15 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
     lockfile = readLockfile(opts.lockPath);
   }
   const lockMode: LockEnforcementMode = opts.lockMode ?? 'block';
+
+  const declarativePolicy = opts.policyPath
+    ? loadPolicyFile(opts.policyPath)
+    : opts.declarativePolicy;
+  const policyEngine = new PolicyEngine({
+    policy: declarativePolicy,
+    cliFirewall: opts.policy,
+  });
+  const chaosEngine = createChaosEngine(opts.chaos);
 
   const writer = new TapeWriter({
     filePath: opts.outPath,
@@ -87,7 +111,11 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
       args: opts.args,
       lockPath: opts.lockPath,
       lockMode: opts.lockPath ? lockMode : undefined,
+      policyPath: opts.policyPath,
       policy: opts.policy,
+      compressTools: Boolean(opts.compressTools),
+      maxResponseTokens: opts.maxResponseTokens,
+      chaos: opts.chaos,
     },
   });
 
@@ -103,6 +131,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
   const inflight = new Map<string, InFlightRequest>();
   const knownTools = new Map<string, McpToolDefinition>();
   const quarantinedTools = new Set<string>();
+  const pendingAsync = new Set<Promise<void>>();
   let clientFraming: FramingMode = 'ndjson';
   let shuttingDown = false;
 
@@ -118,6 +147,11 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
     if (child.stdin && !child.stdin.writableEnded) {
       child.stdin.write(serializeJsonRpcFrame(msg, framing));
     }
+  };
+
+  const trackAsync = (p: Promise<void>) => {
+    pendingAsync.add(p);
+    void p.finally(() => pendingAsync.delete(p));
   };
 
   // Client -> Proxy -> Server
@@ -138,7 +172,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
             : undefined;
         const estReqTokens = estimateJsonTokens(req);
 
-        // Policy Firewall + Quarantine Enforcement on tools/call
+        // Policy Firewall + Argument Firewall + Rate Limit + Quarantine on tools/call
         if (req.method === 'tools/call' && toolName) {
           if (quarantinedTools.has(toolName)) {
             const reason = `Tool "${toolName}" is quarantined due to Anti-Rug-Pull Contract Lock violation`;
@@ -165,13 +199,21 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
             return;
           }
 
-          const decision = evaluateToolFirewall(toolName, opts.policy, knownTools.get(toolName));
+          const decision = policyEngine.evaluateToolCall({
+            serverName,
+            toolName,
+            args: paramsObj?.arguments,
+            knownTool: knownTools.get(toolName),
+          });
           if (!decision.allowed) {
             const reason = decision.reason ?? `Tool "${toolName}" blocked by mcptape firewall`;
             const errResp: JsonRpcResponse = {
               jsonrpc: '2.0',
               id: req.id ?? null,
-              error: { code: -32090, message: `[mcptape] ${reason}` },
+              error: {
+                code: decision.code ?? POLICY_TOOL_BLOCK_CODE,
+                message: `[mcptape] ${reason}`,
+              },
             };
             writer.append({
               kind: 'policy_block',
@@ -186,8 +228,75 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
               blockReason: reason,
               payload: { request: req, response: errResp },
             });
-            logStderr(`FIREWALL BLOCKED: ${reason}`);
+            logStderr(`FIREWALL BLOCKED (${decision.code ?? POLICY_TOOL_BLOCK_CODE}): ${reason}`);
             if (req.id !== undefined) sendToClient(errResp, frame.framing);
+            return;
+          }
+
+          // Optional Chaos & Resilience injection on tools/call
+          const chaosDecision = chaosEngine?.nextDecision();
+          if (chaosDecision?.active) {
+            const startedAt = Date.now();
+            if (req.id !== undefined) {
+              writer.append({
+                kind: 'rpc_request',
+                direction: 'client->server',
+                id: req.id,
+                method: req.method,
+                toolName,
+                reqBytes: frame.rawBytes,
+                estReqTokens,
+                payload: req,
+              });
+            }
+
+            const task = (async () => {
+              await chaosEngine!.applyDelay(chaosDecision);
+              if (chaosDecision.injectError) {
+                const errResp: JsonRpcResponse = {
+                  jsonrpc: '2.0',
+                  id: req.id ?? null,
+                  error: {
+                    code: chaosDecision.errorCode ?? CHAOS_ERROR_CODE,
+                    message:
+                      chaosDecision.errorMessage ?? '[mcptape chaos] Simulated transient error',
+                  },
+                };
+                writer.append({
+                  kind: 'rpc_response',
+                  direction: 'proxy->client',
+                  id: req.id,
+                  method: req.method,
+                  toolName,
+                  latencyMs: Date.now() - startedAt,
+                  reqBytes: frame.rawBytes,
+                  resBytes: Buffer.byteLength(JSON.stringify(errResp), 'utf8'),
+                  estReqTokens,
+                  estResTokens: estimateJsonTokens(errResp),
+                  isError: true,
+                  chaosInjected: chaosDecision.info,
+                  payload: errResp,
+                });
+                logStderr(`CHAOS ERROR (${toolName}): ${chaosDecision.errorMessage}`);
+                if (req.id !== undefined) sendToClient(errResp, frame.framing);
+                return;
+              }
+
+              // Delay-only chaos: forward to server after delay
+              if (req.id !== undefined) {
+                inflight.set(idKey(req.id), {
+                  method: req.method,
+                  toolName,
+                  startedAt,
+                  reqBytes: frame.rawBytes,
+                  estReqTokens,
+                  framing: frame.framing,
+                  chaosInjected: chaosDecision.info,
+                });
+              }
+              sendToServer(msg, frame.framing);
+            })();
+            trackAsync(task);
             return;
           }
         }
@@ -242,7 +351,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
         if (reqMeta) inflight.delete(key);
 
         const latencyMs = reqMeta ? Date.now() - reqMeta.startedAt : undefined;
-        const estResTokens = estimateJsonTokens(res);
+        let estResTokens = estimateJsonTokens(res);
         const resultObj =
           res.result && typeof res.result === 'object'
             ? (res.result as Record<string, unknown>)
@@ -250,7 +359,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
         const isToolError = Boolean(res.error) || resultObj?.isError === true;
         const outFraming = reqMeta?.framing ?? clientFraming;
 
-        // Inspect tools/list responses for Security Scanning & Anti-Rug-Pull Contract Lock!
+        // Inspect tools/list responses for Security Scanning, Anti-Rug-Pull Lock, and Token-Diet Compression!
         if (reqMeta?.method === 'tools/list' && resultObj && Array.isArray(resultObj.tools)) {
           const tools = resultObj.tools as McpToolDefinition[];
           const scanFindings: SecurityFinding[] = [];
@@ -259,8 +368,14 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
             scanFindings.push(...scanToolSecurity(serverName, t));
           }
 
+          let toolsToEmit = tools;
+          let lockViolationRecord: {
+            blocked: boolean;
+            blockReason: string;
+            findings: SecurityFinding[];
+          } | null = null;
+
           if (lockfile) {
-            // Find matching server entry in lockfile (by serverName or single-server fallback)
             const lockedServer =
               lockfile.servers[serverName] ??
               (Object.keys(lockfile.servers).length === 1
@@ -328,71 +443,147 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
                     .map((i) => i.toolName)
                 );
                 for (const name of blockedNames) quarantinedTools.add(name);
-                const safeTools = tools.filter((t) => !blockedNames.has(t.name));
-                const filteredRes: JsonRpcResponse = {
-                  ...res,
-                  result: { ...resultObj, tools: safeTools },
-                };
-
-                writer.append({
-                  kind: 'lock_violation',
-                  direction: 'server->client',
-                  id: res.id,
-                  method: 'tools/list',
-                  latencyMs,
-                  reqBytes: reqMeta.reqBytes,
-                  resBytes: frame.rawBytes,
-                  estReqTokens: reqMeta.estReqTokens,
-                  estResTokens,
-                  isError: false,
+                toolsToEmit = tools.filter((t) => !blockedNames.has(t.name));
+                lockViolationRecord = {
                   blocked: true,
                   blockReason: `Stripped tampered tools: ${Array.from(blockedNames).join(', ')}`,
-                  securityFindings: lockFindings.length > 0 ? lockFindings : scanFindings,
-                  payload: filteredRes,
-                });
-
-                sendToClient(filteredRes, outFraming);
-                return;
+                  findings: lockFindings.length > 0 ? lockFindings : scanFindings,
+                };
+              } else {
+                lockViolationRecord = {
+                  blocked: false,
+                  blockReason: alertMsg,
+                  findings: lockFindings.length > 0 ? lockFindings : scanFindings,
+                };
               }
-
-              // lockMode === 'warn'
-              writer.append({
-                kind: 'lock_violation',
-                direction: 'server->client',
-                id: res.id,
-                method: 'tools/list',
-                latencyMs,
-                reqBytes: reqMeta.reqBytes,
-                resBytes: frame.rawBytes,
-                estReqTokens: reqMeta.estReqTokens,
-                estResTokens,
-                isError: false,
-                blocked: false,
-                blockReason: alertMsg,
-                securityFindings: lockFindings.length > 0 ? lockFindings : scanFindings,
-                payload: res,
-              });
-              sendToClient(res, outFraming);
-              return;
             }
           }
 
-          writer.append({
-            kind: 'rpc_response',
-            direction: 'server->client',
-            id: res.id,
-            method: 'tools/list',
-            latencyMs,
-            reqBytes: reqMeta.reqBytes,
-            resBytes: frame.rawBytes,
-            estReqTokens: reqMeta.estReqTokens,
-            estResTokens,
-            isError: isToolError,
-            securityFindings: scanFindings.length > 0 ? scanFindings : undefined,
-            payload: res,
-          });
-          sendToClient(res, outFraming);
+          // Active Token-Diet Compression on tools/list AFTER security & lock checks!
+          let compressionStats: CompressionStats | undefined;
+          let outRes: JsonRpcResponse =
+            toolsToEmit === tools ? res : { ...res, result: { ...resultObj, tools: toolsToEmit } };
+
+          if (opts.compressTools && toolsToEmit.length > 0) {
+            const comp = compressToolsList(toolsToEmit);
+            compressionStats = comp.stats;
+            outRes = {
+              ...res,
+              result: { ...resultObj, tools: comp.tools },
+            };
+            estResTokens = estimateJsonTokens(outRes);
+            logStderr(
+              `Token-diet compressed tools/list: ${comp.beforeTokens} -> ${comp.afterTokens} tok (saved ${comp.tokensSaved} tok / ${comp.savedPercent}%)`
+            );
+          }
+
+          const outBytes = Buffer.byteLength(JSON.stringify(outRes), 'utf8');
+          if (lockViolationRecord) {
+            writer.append({
+              kind: 'lock_violation',
+              direction: 'server->client',
+              id: res.id,
+              method: 'tools/list',
+              latencyMs,
+              reqBytes: reqMeta.reqBytes,
+              resBytes: outBytes,
+              estReqTokens: reqMeta.estReqTokens,
+              estResTokens,
+              tokensSaved: compressionStats?.tokensSaved,
+              compression: compressionStats,
+              isError: false,
+              blocked: lockViolationRecord.blocked,
+              blockReason: lockViolationRecord.blockReason,
+              securityFindings: lockViolationRecord.findings,
+              payload: outRes,
+            });
+          } else {
+            writer.append({
+              kind: 'rpc_response',
+              direction: 'server->client',
+              id: res.id,
+              method: 'tools/list',
+              latencyMs,
+              reqBytes: reqMeta.reqBytes,
+              resBytes: outBytes,
+              estReqTokens: reqMeta.estReqTokens,
+              estResTokens,
+              tokensSaved: compressionStats?.tokensSaved,
+              compression: compressionStats,
+              isError: isToolError,
+              securityFindings: scanFindings.length > 0 ? scanFindings : undefined,
+              payload: outRes,
+            });
+          }
+          sendToClient(outRes, outFraming);
           return;
+        }
+
+        // Policy maxResponseBytes check on tools/call responses
+        if (reqMeta?.method === 'tools/call' && reqMeta.toolName) {
+          const sizeDecision = policyEngine.evaluateResponseSize({
+            serverName,
+            toolName: reqMeta.toolName,
+            responseBytes: frame.rawBytes,
+          });
+          if (!sizeDecision.allowed) {
+            const errResp: JsonRpcResponse = {
+              jsonrpc: '2.0',
+              id: res.id,
+              error: {
+                code: sizeDecision.code ?? -32095,
+                message: `[mcptape] ${sizeDecision.reason}`,
+              },
+            };
+            writer.append({
+              kind: 'policy_block',
+              direction: 'proxy->client',
+              id: res.id,
+              method: 'tools/call',
+              toolName: reqMeta.toolName,
+              latencyMs,
+              reqBytes: reqMeta.reqBytes,
+              resBytes: frame.rawBytes,
+              estReqTokens: reqMeta.estReqTokens,
+              estResTokens,
+              isError: true,
+              blocked: true,
+              blockReason: sizeDecision.reason,
+              payload: { originalResponseBytes: frame.rawBytes, response: errResp },
+            });
+            logStderr(`RESPONSE SIZE BLOCKED: ${sizeDecision.reason}`);
+            sendToClient(errResp, outFraming);
+            return;
+          }
+        }
+
+        // Active Token-Diet Spill Middleware on oversized tools/call responses
+        let finalRes = res;
+        let finalBytes = frame.rawBytes;
+        let compressionStats: CompressionStats | undefined;
+
+        if (
+          reqMeta?.method === 'tools/call' &&
+          opts.maxResponseTokens &&
+          opts.maxResponseTokens > 0 &&
+          !res.error
+        ) {
+          const spilled = spillOversizedResponse({
+            response: res,
+            maxTokens: opts.maxResponseTokens,
+            tapeId: writer.tapeId,
+            seq: writer.peekNextSeq(),
+            spillDir: opts.spillDir,
+          });
+          if (spilled.spilled) {
+            finalRes = spilled.response;
+            finalBytes = Buffer.byteLength(JSON.stringify(finalRes), 'utf8');
+            estResTokens = spilled.afterTokens;
+            compressionStats = spilled.stats;
+            logStderr(
+              `Token-diet spilled "${reqMeta.toolName ?? 'tools/call'}": ${spilled.beforeTokens} -> ${spilled.afterTokens} tok (saved ${spilled.tokensSaved} tok) -> ${spilled.spillPath}`
+            );
+          }
         }
 
         writer.append({
@@ -403,14 +594,17 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
           toolName: reqMeta?.toolName,
           latencyMs,
           reqBytes: reqMeta?.reqBytes,
-          resBytes: frame.rawBytes,
+          resBytes: finalBytes,
           estReqTokens: reqMeta?.estReqTokens,
           estResTokens,
+          tokensSaved: compressionStats?.tokensSaved,
+          compression: compressionStats,
+          chaosInjected: reqMeta?.chaosInjected,
           isError: isToolError,
-          payload: res,
+          payload: finalRes,
         });
 
-        sendToClient(res, outFraming);
+        sendToClient(finalRes, outFraming);
         return;
       }
 
@@ -442,11 +636,17 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
 
   process.stdin.on('end', () => {
     clientParser.flush();
-    try {
-      child.stdin?.end();
-    } catch {
-      // ignore
-    }
+    const endChildStdin = async () => {
+      if (pendingAsync.size > 0) {
+        await Promise.allSettled(Array.from(pendingAsync));
+      }
+      try {
+        child.stdin?.end();
+      } catch {
+        // ignore
+      }
+    };
+    void endChildStdin();
   });
 
   child.stdout?.on('data', (chunk: Buffer) => {

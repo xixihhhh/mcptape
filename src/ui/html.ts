@@ -1,8 +1,17 @@
+import { MCPTAPE_VERSION } from '../version.js';
+
 /**
  * Zero-external-dependency embedded DevTools Inspector UI for `mcptape ui`.
- * 2026 "Magnetic Tape Oscilloscope" aesthetic: Pure Studio Obsidian (#09090B)
- * & Warm Alabaster Paper (#F7F6F2), machined 1px shared hairlines, Braun/TE
- * Magnetic Amber (#F59E0B), Vermilion (#EF4444), and Verified Emerald (#22C55E).
+ * 2026 Braun / Teenage Engineering "Magnetic Tape Oscilloscope" aesthetic:
+ * Pure Studio Obsidian (#09090B) & Warm Alabaster Paper (#F7F6F2),
+ * machined 1px shared hairlines (#222226), Magnetic Amber (#F59E0B),
+ * Vermilion (#EF4444), and Verified Emerald (#22C55E).
+ *
+ * v0.2.0 upgrades:
+ *  - Live SSE streaming (/api/events) with live connection indicator
+ *  - Live Search & Filter bar (query, server/backend, method, status, min-tokens)
+ *  - Dynamic Token Savings KPI (when schema compression or response spill is active)
+ *  - Side-by-Side Tape Diff view + SHA-256 Contract Schema Diff
  */
 export function renderDevToolsHtml(): string {
   return `<!doctype html>
@@ -10,7 +19,7 @@ export function renderDevToolsHtml(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>mcptape // DevTools Oscilloscope — MCP Proxy, Token Flamegraph &amp; Rug-Pull Inspector</title>
+  <title>mcptape // DevTools Oscilloscope v${MCPTAPE_VERSION} — Live SSE, Token Diet &amp; Tape Diff</title>
   <style>
     :root {
       --bg: #09090B;
@@ -108,6 +117,32 @@ export function renderDevToolsHtml(): string {
       color: var(--ink-3);
       padding-left: 11px;
       border-left: 1px solid var(--hairline);
+    }
+    .sse-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: 1px solid var(--green-bd);
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .sse-pill.reconnecting {
+      border-color: var(--amber-bd);
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+    .sse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
     }
     .topbar-actions {
       display: flex;
@@ -217,6 +252,13 @@ export function renderDevToolsHtml(): string {
       color: var(--ink-3);
       font-variant-numeric: tabular-nums;
     }
+    .tape-saved {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
 
     /* Machined Status Stamps */
     .stamp {
@@ -245,7 +287,7 @@ export function renderDevToolsHtml(): string {
       overflow: hidden;
     }
 
-    /* Shared-Hairline 5-Column KPI Strip */
+    /* Shared-Hairline KPI Strip (5 columns default, 6 columns when Token Savings active) */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -254,10 +296,15 @@ export function renderDevToolsHtml(): string {
       border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
     }
+    .kpi-grid.with-savings {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
     .kpi {
       background: var(--bg);
-      padding: 13px 16px;
+      padding: 12px 15px;
+      min-width: 0;
     }
+    .kpi-hidden { display: none; }
     .kpi-label {
       font-family: var(--mono);
       font-size: 10px;
@@ -265,33 +312,45 @@ export function renderDevToolsHtml(): string {
       letter-spacing: 0.09em;
       text-transform: uppercase;
       color: var(--ink-3);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kpi-value {
       font-family: var(--mono);
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.025em;
       color: var(--ink);
+      white-space: nowrap;
     }
     .kpi-sub {
       font-family: var(--mono);
       font-size: 10.5px;
       color: var(--ink-3);
-      margin-top: 4px;
+      margin-top: 3px;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Instrument View Tabs */
     .tabs {
       display: flex;
       align-items: center;
-      gap: 2px;
+      justify-content: space-between;
       padding: 0 16px;
       background: var(--surface);
       border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
+    }
+    .tab-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
     }
     .tab {
       padding: 10px 13px;
@@ -310,6 +369,80 @@ export function renderDevToolsHtml(): string {
       color: var(--ink);
       border-bottom-color: var(--amber);
     }
+
+    /* Live Search & Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .filter-input {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+      min-width: 210px;
+      flex: 1;
+      max-width: 320px;
+    }
+    .filter-input:focus { border-color: var(--amber); }
+    .filter-input::placeholder { color: var(--ink-3); }
+    .filter-num {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--bg);
+      color: var(--ink);
+      width: 108px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .filter-num:focus { border-color: var(--amber); }
+    .filter-select {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--bg);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .filter-meta {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-ghost {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 2px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--elevated);
+      color: var(--ink-2);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .btn-ghost:hover { color: var(--ink); border-color: var(--ink-3); }
 
     .panel-area {
       flex: 1;
@@ -349,7 +482,7 @@ export function renderDevToolsHtml(): string {
       z-index: 2;
     }
     td {
-      padding: 9px 12px;
+      padding: 8px 12px;
       border-bottom: 1px solid var(--hairline);
       vertical-align: middle;
       font-variant-numeric: tabular-nums;
@@ -361,7 +494,7 @@ export function renderDevToolsHtml(): string {
       box-shadow: inset 2px 0 0 var(--amber);
     }
     .wf-bar-track {
-      width: 112px;
+      width: 106px;
       height: 7px;
       border-radius: 1px;
       background: var(--elevated);
@@ -461,7 +594,7 @@ export function renderDevToolsHtml(): string {
     }
     .flame-row {
       display: grid;
-      grid-template-columns: 230px 116px 1fr 104px;
+      grid-template-columns: 240px 116px 1fr 104px;
       align-items: center;
       gap: 14px;
       padding: 9px 14px;
@@ -488,13 +621,97 @@ export function renderDevToolsHtml(): string {
     }
     .finding-card.medium, .finding-card.high { border-left-color: var(--amber); }
     .finding-card.low { border-left-color: var(--ink-3); }
+    .finding-card.savings { border-left-color: var(--green); }
+
+    /* Side-by-Side Tape Diff */
     .diff-controls {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 14px;
       font-family: var(--mono);
       font-size: 11.5px;
+    }
+    .diff-pickers {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .seg-toggle {
+      display: inline-flex;
+      border: 1px solid var(--hairline-hi);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .seg-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border: none;
+      background: var(--surface);
+      color: var(--ink-3);
+      cursor: pointer;
+    }
+    .seg-btn + .seg-btn { border-left: 1px solid var(--hairline-hi); }
+    .seg-btn.active { background: var(--elevated); color: var(--amber); }
+    .delta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .delta-cell {
+      background: var(--surface);
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .sbs-card {
+      border: 1px solid var(--hairline);
+      border-radius: 3px;
+      background: var(--surface);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .sbs-head {
+      padding: 8px 14px;
+      background: var(--elevated);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sbs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      background: var(--hairline);
+    }
+    .sbs-col {
+      background: var(--bg);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .sbs-col-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+      text-transform: uppercase;
     }
     select {
       font-family: var(--mono);
@@ -525,7 +742,8 @@ export function renderDevToolsHtml(): string {
         <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <span>mcptape</span>
-      <span class="brand-meta">OSCILLOSCOPE · DEVTOOLS v0.1.1</span>
+      <span class="brand-meta">OSCILLOSCOPE · DEVTOOLS v${MCPTAPE_VERSION}</span>
+      <span class="sse-pill" id="ssePill"><span class="sse-dot"></span><span id="sseLabel">LIVE SSE</span></span>
     </div>
     <div class="topbar-actions">
       <button class="btn" id="btnRefresh" type="button">↻ REFRESH</button>
@@ -544,7 +762,7 @@ export function renderDevToolsHtml(): string {
     </aside>
 
     <main class="main">
-      <section class="kpi-grid">
+      <section class="kpi-grid" id="kpiGrid">
         <div class="kpi">
           <div class="kpi-label">01 · STATIC SCHEMA TAX</div>
           <div class="kpi-value" id="kpiStatic">0</div>
@@ -570,13 +788,20 @@ export function renderDevToolsHtml(): string {
           <div class="kpi-value" id="kpiLatency">0 ms</div>
           <div class="kpi-sub" id="kpiTransport">stdio</div>
         </div>
+        <div class="kpi kpi-hidden" id="kpiSavingsCard">
+          <div class="kpi-label">06 · TOKEN SAVINGS</div>
+          <div class="kpi-value" id="kpiSaved" style="color:var(--green)">0</div>
+          <div class="kpi-sub" id="kpiSavedSub">token diet inactive</div>
+        </div>
       </section>
 
       <nav class="tabs">
-        <button class="tab active" data-tab="waterfall" type="button">JSON-RPC Waterfall</button>
-        <button class="tab" data-tab="flamegraph" type="button">Token Flamegraph</button>
-        <button class="tab" data-tab="security" type="button">Security &amp; Rug-Pull</button>
-        <button class="tab" data-tab="diff" type="button">Schema Diff</button>
+        <div class="tab-group">
+          <button class="tab active" data-tab="waterfall" type="button">JSON-RPC Waterfall</button>
+          <button class="tab" data-tab="flamegraph" type="button">Token Flamegraph</button>
+          <button class="tab" data-tab="security" type="button">Security &amp; Rug-Pull</button>
+          <button class="tab" data-tab="diff" type="button">Tape Diff</button>
+        </div>
       </nav>
 
       <section class="panel-area" id="panelArea"></section>
@@ -591,6 +816,14 @@ export function renderDevToolsHtml(): string {
       activeTab: 'waterfall',
       selectedSeq: null,
       compareTapeId: null,
+      diffView: 'sbs',
+      filters: {
+        query: '',
+        server: 'all',
+        method: 'all',
+        status: 'all',
+        minTokens: 0,
+      },
     };
 
     function esc(str) {
@@ -621,28 +854,35 @@ export function renderDevToolsHtml(): string {
       );
     }
 
-    async function fetchTapes() {
+    async function fetchTapes(preserveSelection = false) {
       const res = await fetch('/api/tapes');
       const data = await res.json();
       state.tapes = data.tapes || [];
       document.getElementById('tapeCount').textContent = String(state.tapes.length);
       renderSidebar();
       if (!state.activeTapeId && state.tapes.length > 0) {
-        await selectTape(state.tapes[0].id);
-      } else if (state.activeTapeId) {
-        await selectTape(state.activeTapeId);
+        await selectTape(state.tapes[0].id, false);
+      } else if (state.activeTapeId && state.tapes.some((t) => t.id === state.activeTapeId)) {
+        await selectTape(state.activeTapeId, preserveSelection);
+      } else if (state.tapes.length > 0) {
+        await selectTape(state.tapes[0].id, false);
       } else {
+        state.activeDetail = null;
         renderPanel();
       }
     }
 
-    async function selectTape(id) {
+    async function selectTape(id, preserveSelection = false) {
+      const switched = state.activeTapeId !== id;
       state.activeTapeId = id;
-      state.selectedSeq = null;
+      if (switched || !preserveSelection) {
+        state.selectedSeq = null;
+        state.filters = { query: '', server: 'all', method: 'all', status: 'all', minTokens: 0 };
+      }
       renderSidebar();
       const res = await fetch('/api/tapes/' + encodeURIComponent(id));
       state.activeDetail = await res.json();
-      if (!state.compareTapeId && state.tapes.length > 1) {
+      if (!state.compareTapeId || !state.tapes.some((t) => t.id === state.compareTapeId)) {
         const other = state.tapes.find((t) => t.id !== id);
         state.compareTapeId = other ? other.id : id;
       }
@@ -658,19 +898,23 @@ export function renderDevToolsHtml(): string {
       }
       el.innerHTML = state.tapes.map((t) => {
         const active = t.id === state.activeTapeId ? 'active' : '';
-        const alerts = t.findingCount + t.blockedCount;
+        const alerts = (t.findingCount || 0) + (t.blockedCount || 0);
         const badge = alerts > 0
           ? '<span class="stamp stamp-err">' + alerts + ' ALERT</span>'
           : '<span class="stamp stamp-ok">CLEAN</span>';
+        const savedLine = t.tokensSaved > 0
+          ? '<div class="tape-saved">↓ −' + fmtNum(t.tokensSaved) + ' tok saved</div>'
+          : '';
         return '<button class="tape-item ' + active + '" data-id="' + esc(t.id) + '">' +
           '<div class="tape-item-top">' +
             '<span class="tape-name">' + esc(t.serverName) + '</span>' +
             badge +
           '</div>' +
           '<div class="tape-meta">' +
-            '<span>' + esc(t.transport.toUpperCase()) + ' · ' + t.toolCallCount + ' calls</span>' +
+            '<span>' + esc((t.transport || 'stdio').toUpperCase()) + ' · ' + (t.toolCallCount || 0) + ' calls</span>' +
             '<span>' + fmtNum(t.totalTokens) + ' tok</span>' +
           '</div>' +
+          savedLine +
         '</button>';
       }).join('');
 
@@ -695,6 +939,77 @@ export function renderDevToolsHtml(): string {
       document.getElementById('kpiBlocked').textContent = s.findingCount + ' findings · ' + s.blockedCount + ' blocks';
       document.getElementById('kpiLatency').textContent = fmtNum(s.p95LatencyMs) + ' ms';
       document.getElementById('kpiTransport').textContent = s.transport + ' · ' + s.serverName;
+
+      const grid = document.getElementById('kpiGrid');
+      const savingsCard = document.getElementById('kpiSavingsCard');
+      if (s.tokensSaved && s.tokensSaved > 0) {
+        grid.classList.add('with-savings');
+        savingsCard.classList.remove('kpi-hidden');
+        const origTotal = s.totalTokens + s.tokensSaved;
+        const pct = origTotal > 0 ? ((s.tokensSaved / origTotal) * 100).toFixed(1) : '0.0';
+        document.getElementById('kpiSaved').textContent = '−' + fmtNum(s.tokensSaved);
+        const parts = ['−' + pct + '%'];
+        if (s.compressedToolList && s.spillCount > 0) {
+          parts.push('diet + ' + s.spillCount + ' spill');
+        } else if (s.compressedToolList) {
+          parts.push('schema diet');
+        } else if (s.spillCount > 0) {
+          parts.push(s.spillCount + ' spill' + (s.spillCount === 1 ? '' : 's'));
+        }
+        document.getElementById('kpiSavedSub').textContent = parts.join(' · ');
+      } else {
+        grid.classList.remove('with-savings');
+        savingsCard.classList.add('kpi-hidden');
+      }
+    }
+
+    function eventStatusKey(e) {
+      if (e.kind === 'lock_violation') return 'rug-pull';
+      if (e.kind === 'policy_block') return 'blocked';
+      if (e.chaosInjected) return 'chaos';
+      if (e.compression && e.compression.kind === 'response_spill') return 'spilled';
+      if (e.compression && e.compression.kind === 'tools_schema') return 'compressed';
+      if (e.isError) return 'error';
+      if (e.kind === 'stderr') return 'stderr';
+      return 'ok';
+    }
+
+    function eventServerKey(e) {
+      if (e.muxBackend) return e.muxBackend;
+      if (e.toolName && e.toolName.includes('__')) return e.toolName.split('__')[0];
+      return e.serverName || 'server';
+    }
+
+    function matchesFilters(e) {
+      const f = state.filters;
+      const tokens = (e.estReqTokens || 0) + (e.estResTokens || 0);
+      if (f.minTokens > 0 && tokens < f.minTokens) return false;
+      if (f.server !== 'all' && eventServerKey(e) !== f.server) return false;
+      if (f.method !== 'all' && (e.method || e.kind) !== f.method) return false;
+      if (f.status !== 'all') {
+        if (f.status === 'redacted') {
+          if (!e.redacted) return false;
+        } else if (eventStatusKey(e) !== f.status) {
+          return false;
+        }
+      }
+      if (f.query.trim().length > 0) {
+        const q = f.query.trim().toLowerCase();
+        const hay = [
+          e.method,
+          e.toolName,
+          e.serverName,
+          e.muxBackend,
+          e.blockReason,
+          e.kind,
+          JSON.stringify(e.payload || e.stderrLines || '').slice(0, 600),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     }
 
     function renderPanel() {
@@ -710,15 +1025,24 @@ export function renderDevToolsHtml(): string {
     }
 
     function renderWaterfall(area) {
-      const events = (state.activeDetail.records || []).filter((r) =>
+      const allEvents = (state.activeDetail.records || []).filter((r) =>
         ['rpc_response', 'policy_block', 'lock_violation', 'stderr'].includes(r.kind)
       );
-      if (events.length === 0) {
+      if (allEvents.length === 0) {
         area.innerHTML = '<div class="empty">No JSON-RPC traffic recorded in this tape.</div>';
         return;
       }
-      if (state.selectedSeq === null && events.length > 0) {
+
+      const servers = Array.from(new Set(allEvents.map(eventServerKey))).sort();
+      const methods = Array.from(new Set(allEvents.map((e) => e.method || e.kind))).sort();
+      const events = allEvents.filter(matchesFilters);
+
+      if (
+        (state.selectedSeq === null || !events.some((e) => e.seq === state.selectedSeq)) &&
+        events.length > 0
+      ) {
         const featured =
+          events.find((e) => e.compression && e.compression.kind === 'response_spill') ||
           events.find((e) => e.kind === 'lock_violation') ||
           events.find((e) => e.kind === 'policy_block') ||
           events.find((e) => e.redacted) ||
@@ -726,11 +1050,47 @@ export function renderDevToolsHtml(): string {
           events[0];
         state.selectedSeq = featured.seq;
       }
-      const maxLat = Math.max(10, ...events.map((e) => e.latencyMs || 1));
-      const selected = events.find((e) => e.seq === state.selectedSeq) || events[0];
+
+      const maxLat = Math.max(10, ...allEvents.map((e) => e.latencyMs || 1));
+      const selected = events.find((e) => e.seq === state.selectedSeq) || events[0] || null;
+      const hasActiveFilter =
+        state.filters.query.trim().length > 0 ||
+        state.filters.server !== 'all' ||
+        state.filters.method !== 'all' ||
+        state.filters.status !== 'all' ||
+        state.filters.minTokens > 0;
+
+      const filterBarHtml =
+        '<div class="filter-bar">' +
+          '<input class="filter-input" id="fQuery" type="search" placeholder="Search tool, method, server, payload..." value="' + esc(state.filters.query) + '" />' +
+          '<select class="filter-select" id="fServer">' +
+            '<option value="all">ALL SERVERS (' + servers.length + ')</option>' +
+            servers.map((sv) => '<option value="' + esc(sv) + '" ' + (state.filters.server === sv ? 'selected' : '') + '>' + esc(sv) + '</option>').join('') +
+          '</select>' +
+          '<select class="filter-select" id="fMethod">' +
+            '<option value="all">ALL METHODS</option>' +
+            methods.map((m) => '<option value="' + esc(m) + '" ' + (state.filters.method === m ? 'selected' : '') + '>' + esc(m) + '</option>').join('') +
+          '</select>' +
+          '<select class="filter-select" id="fStatus">' +
+            '<option value="all" ' + (state.filters.status === 'all' ? 'selected' : '') + '>ALL STATUS</option>' +
+            '<option value="ok" ' + (state.filters.status === 'ok' ? 'selected' : '') + '>OK</option>' +
+            '<option value="blocked" ' + (state.filters.status === 'blocked' ? 'selected' : '') + '>BLOCKED</option>' +
+            '<option value="rug-pull" ' + (state.filters.status === 'rug-pull' ? 'selected' : '') + '>RUG-PULL</option>' +
+            '<option value="error" ' + (state.filters.status === 'error' ? 'selected' : '') + '>ERROR</option>' +
+            '<option value="spilled" ' + (state.filters.status === 'spilled' ? 'selected' : '') + '>SPILLED</option>' +
+            '<option value="compressed" ' + (state.filters.status === 'compressed' ? 'selected' : '') + '>COMPRESSED</option>' +
+            '<option value="chaos" ' + (state.filters.status === 'chaos' ? 'selected' : '') + '>CHAOS</option>' +
+            '<option value="redacted" ' + (state.filters.status === 'redacted' ? 'selected' : '') + '>REDACTED</option>' +
+          '</select>' +
+          '<input class="filter-num" id="fMinTok" type="number" min="0" step="100" placeholder="Min tok" value="' + (state.filters.minTokens > 0 ? state.filters.minTokens : '') + '" />' +
+          '<div class="filter-meta">' +
+            '<span>' + events.length + ' / ' + allEvents.length + ' FRAMES</span>' +
+            (hasActiveFilter ? '<button class="btn-ghost" id="fClear" type="button">CLEAR</button>' : '') +
+          '</div>' +
+        '</div>';
 
       const rows = events.map((e) => {
-        const isSel = e.seq === selected.seq ? 'selected' : '';
+        const isSel = selected && e.seq === selected.seq ? 'selected' : '';
         const label = e.toolName ? (e.method + ' · ' + e.toolName) : (e.method || e.kind);
         const pct = Math.max(6, Math.round(((e.latencyMs || 1) / maxLat) * 100));
         const tokens = (e.estReqTokens || 0) + (e.estResTokens || 0);
@@ -742,6 +1102,9 @@ export function renderDevToolsHtml(): string {
         } else if (e.kind === 'policy_block') {
           stamp = '<span class="stamp stamp-warn">BLOCKED</span>';
           barCls = 'danger';
+        } else if (e.chaosInjected && e.chaosInjected.type === 'error') {
+          stamp = '<span class="stamp stamp-err">CHAOS</span>';
+          barCls = 'danger';
         } else if (e.isError) {
           stamp = '<span class="stamp stamp-err">ERROR</span>';
           barCls = 'danger';
@@ -749,10 +1112,20 @@ export function renderDevToolsHtml(): string {
           stamp = '<span class="stamp stamp-muted">STDERR</span>';
           barCls = 'warn';
         }
-        const redTag = e.redacted ? ' <span class="stamp stamp-warn">REDACTED</span>' : '';
+        const tags = [];
+        if (e.redacted) tags.push('<span class="stamp stamp-warn">REDACTED</span>');
+        if (e.compression && e.compression.kind === 'response_spill') {
+          tags.push('<span class="stamp stamp-ok">SPILLED −' + fmtNum(e.compression.tokensSaved) + '</span>');
+        } else if (e.compression && e.compression.kind === 'tools_schema') {
+          tags.push('<span class="stamp stamp-ok">DIET −' + fmtNum(e.compression.tokensSaved) + '</span>');
+        }
+        if (e.chaosInjected && e.chaosInjected.type === 'delay') {
+          tags.push('<span class="stamp stamp-warn">CHAOS +' + e.chaosInjected.delayMs + 'ms</span>');
+        }
+        const tagHtml = tags.length > 0 ? ' ' + tags.join(' ') : '';
         return '<tr class="wf-row ' + isSel + '" data-seq="' + e.seq + '">' +
           '<td style="color:var(--ink-3);white-space:nowrap">#' + e.seq + '</td>' +
-          '<td><strong>' + esc(label) + '</strong>' + redTag + '</td>' +
+          '<td><strong>' + esc(label) + '</strong>' + tagHtml + '</td>' +
           '<td style="white-space:nowrap">' + stamp + '</td>' +
           '<td style="white-space:nowrap">' + fmtNum(tokens) + ' tok</td>' +
           '<td style="color:var(--ink-2);white-space:nowrap">' + (e.latencyMs !== undefined ? e.latencyMs + ' ms' : '—') + '</td>' +
@@ -760,13 +1133,8 @@ export function renderDevToolsHtml(): string {
         '</tr>';
       }).join('');
 
-      area.innerHTML =
-        '<div class="split-view">' +
-          '<div class="table-wrap">' +
-            '<table><thead><tr><th>SEQ</th><th>METHOD / TOOL</th><th>STATUS</th><th>TOKENS</th><th>LATENCY</th><th>TRACE</th></tr></thead>' +
-            '<tbody>' + rows + '</tbody></table>' +
-          '</div>' +
-          '<div class="inspector">' +
+      const inspectorHtml = selected
+        ? '<div class="inspector">' +
             '<div class="inspector-head">' +
               '<span>FRAME #' + selected.seq + ' · ' + esc(selected.toolName || selected.method || selected.kind) + '</span>' +
               '<span style="color:var(--ink-3)">' + esc(selected.direction) + '</span>' +
@@ -775,10 +1143,61 @@ export function renderDevToolsHtml(): string {
               (selected.blockReason
                 ? '<div class="finding-card" style="margin-bottom:12px"><div class="section-k" style="color:var(--red);margin-bottom:4px">FIREWALL / CONTRACT INTERCEPT</div><div style="font-family:var(--mono);font-size:12px">' + esc(selected.blockReason) + '</div></div>'
                 : '') +
+              (selected.compression
+                ? '<div class="finding-card savings" style="margin-bottom:12px"><div class="section-k" style="color:var(--green);margin-bottom:4px">TOKEN-DIET ' + (selected.compression.kind === 'response_spill' ? 'RESPONSE SPILL' : 'SCHEMA COMPRESSION') + '</div><div style="font-family:var(--mono);font-size:12px">' + fmtNum(selected.compression.beforeTokens) + ' → ' + fmtNum(selected.compression.afterTokens) + ' tok (saved <strong>' + fmtNum(selected.compression.tokensSaved) + ' tok / ' + selected.compression.savedPercent + '%</strong>)' + (selected.compression.spillPath ? '<br/><span style="color:var(--ink-3)">Spill file: ' + esc(selected.compression.spillPath) + '</span>' : '') + '</div></div>'
+                : '') +
+              (selected.chaosInjected
+                ? '<div class="finding-card medium" style="margin-bottom:12px"><div class="section-k" style="color:var(--amber);margin-bottom:4px">CHAOS INJECTION</div><div style="font-family:var(--mono);font-size:12px">type=' + esc(selected.chaosInjected.type) + ' · delay=' + selected.chaosInjected.delayMs + 'ms' + (selected.chaosInjected.errorMessage ? ' · ' + esc(selected.chaosInjected.errorMessage) : '') + '</div></div>'
+                : '') +
               '<pre class="code">' + highlightJson(selected.payload ?? selected.stderrLines ?? selected) + '</pre>' +
             '</div>' +
+          '</div>'
+        : '<div class="inspector"><div class="empty">No frames match the current filter.</div></div>';
+
+      area.innerHTML =
+        filterBarHtml +
+        '<div class="split-view">' +
+          '<div class="table-wrap">' +
+            (events.length > 0
+              ? '<table><thead><tr><th>SEQ</th><th>METHOD / TOOL</th><th>STATUS</th><th>TOKENS</th><th>LATENCY</th><th>TRACE</th></tr></thead><tbody>' + rows + '</tbody></table>'
+              : '<div class="empty">0 frames match current search / filter criteria.</div>') +
           '</div>' +
+          inspectorHtml +
         '</div>';
+
+      const qInput = document.getElementById('fQuery');
+      if (qInput) {
+        qInput.addEventListener('input', () => {
+          const pos = qInput.selectionStart;
+          state.filters.query = qInput.value;
+          renderWaterfall(area);
+          const nextInput = document.getElementById('fQuery');
+          if (nextInput) {
+            nextInput.focus();
+            if (pos !== null) nextInput.setSelectionRange(pos, pos);
+          }
+        });
+      }
+      const sSel = document.getElementById('fServer');
+      if (sSel) sSel.addEventListener('change', () => { state.filters.server = sSel.value; renderWaterfall(area); });
+      const mSel = document.getElementById('fMethod');
+      if (mSel) mSel.addEventListener('change', () => { state.filters.method = mSel.value; renderWaterfall(area); });
+      const stSel = document.getElementById('fStatus');
+      if (stSel) stSel.addEventListener('change', () => { state.filters.status = stSel.value; renderWaterfall(area); });
+      const minInput = document.getElementById('fMinTok');
+      if (minInput) {
+        minInput.addEventListener('change', () => {
+          state.filters.minTokens = Math.max(0, Number.parseInt(minInput.value || '0', 10) || 0);
+          renderWaterfall(area);
+        });
+      }
+      const clearBtn = document.getElementById('fClear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          state.filters = { query: '', server: 'all', method: 'all', status: 'all', minTokens: 0 };
+          renderWaterfall(area);
+        });
+      }
 
       area.querySelectorAll('.wf-row').forEach((tr) => {
         tr.addEventListener('click', () => {
@@ -795,6 +1214,15 @@ export function renderDevToolsHtml(): string {
       const staticPct = Math.round((s.staticTokens / total) * 100);
       const runtimePct = 100 - staticPct;
 
+      const savingsBanner = s.tokensSaved > 0
+        ? '<div class="finding-card savings" style="margin-bottom:16px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px">' +
+              '<span><strong style="color:var(--green)">ACTIVE TOKEN-DIET SAVINGS</strong> · Reduced total session footprint from ' + fmtNum(s.totalTokens + s.tokensSaved) + ' → ' + fmtNum(s.totalTokens) + ' tok</span>' +
+              '<span class="stamp stamp-ok">−' + fmtNum(s.tokensSaved) + ' TOK SAVED</span>' +
+            '</div>' +
+          '</div>'
+        : '';
+
       const allBars = [
         ...f.staticTools.map((t) => ({ name: t.name, kind: 'STATIC SCHEMA', tokens: t.tokens, color: '#F59E0B' })),
         ...f.runtimeCalls.map((c) => ({ name: c.name, kind: 'RUNTIME CALL', tokens: c.tokens, color: c.tokens >= 2000 ? '#EF4444' : '#22C55E' })),
@@ -804,6 +1232,7 @@ export function renderDevToolsHtml(): string {
 
       area.innerHTML =
         '<div class="scroll-pad">' +
+          savingsBanner +
           '<div class="section-k">TOKEN FLAMEGRAPH // STATIC SCHEMA TAX VS RUNTIME RESPONSE BLOAT</div>' +
           '<div class="flame-stack">' +
             '<div class="flame-seg" style="width:' + Math.max(14, staticPct) + '%;background:#F59E0B;color:#09090B">STATIC ' + fmtNum(s.staticTokens) + ' tok (' + staticPct + '%)</div>' +
@@ -813,7 +1242,7 @@ export function renderDevToolsHtml(): string {
           allBars.map((b) => {
             const w = Math.max(3, Math.round((b.tokens / maxBar) * 100));
             return '<div class="flame-row">' +
-              '<strong>' + esc(b.name) + '</strong>' +
+              '<strong style="overflow:hidden;text-overflow:ellipsis">' + esc(b.name) + '</strong>' +
               '<span class="stamp ' + (b.kind === 'STATIC SCHEMA' ? 'stamp-warn' : 'stamp-muted') + '">' + b.kind + '</span>' +
               '<div class="bar-bg"><div style="height:100%;width:' + w + '%;background:' + b.color + '"></div></div>' +
               '<span style="text-align:right">' + fmtNum(b.tokens) + ' tok</span>' +
@@ -834,7 +1263,7 @@ export function renderDevToolsHtml(): string {
 
       area.innerHTML =
         '<div class="scroll-pad">' +
-          '<div class="section-k">SECURITY &amp; ANTI-RUG-PULL FINDINGS</div>' +
+          '<div class="section-k">SECURITY, ARGUMENT FIREWALL &amp; ANTI-RUG-PULL FINDINGS</div>' +
           findings.map((f) =>
             '<div class="finding-card ' + esc(f.severity) + '">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
@@ -860,15 +1289,23 @@ export function renderDevToolsHtml(): string {
 
     async function renderDiff(area) {
       const options = state.tapes.map((t) =>
-        '<option value="' + esc(t.id) + '" ' + (t.id === state.compareTapeId ? 'selected' : '') + '>' + esc(t.serverName) + ' (' + esc(t.id.slice(0, 24)) + ')</option>'
+        '<option value="' + esc(t.id) + '" ' + (t.id === state.compareTapeId ? 'selected' : '') + '>' + esc(t.serverName) + ' (' + esc(t.id.slice(0, 26)) + ')</option>'
       ).join('');
       area.innerHTML =
         '<div class="scroll-pad">' +
           '<div class="diff-controls">' +
-            '<span style="color:var(--ink-3)">BASELINE TAPE:</span>' +
-            '<select id="diffSelect">' + options + '</select>' +
+            '<div class="diff-pickers">' +
+              '<span style="color:var(--ink-3)">BASE TAPE:</span>' +
+              '<select id="diffSelect">' + options + '</select>' +
+              '<span style="color:var(--ink-3)">→ HEAD:</span>' +
+              '<strong style="color:var(--amber)">' + esc(state.activeDetail.summary.serverName) + '</strong>' +
+            '</div>' +
+            '<div class="seg-toggle">' +
+              '<button class="seg-btn ' + (state.diffView === 'sbs' ? 'active' : '') + '" data-dv="sbs" type="button">Side-by-Side Calls</button>' +
+              '<button class="seg-btn ' + (state.diffView === 'schema' ? 'active' : '') + '" data-dv="schema" type="button">Contract Schema Diff</button>' +
+            '</div>' +
           '</div>' +
-          '<div id="diffOut"><div class="empty">Computing SHA-256 contract diff…</div></div>' +
+          '<div id="diffOut"><div class="empty">Computing side-by-side tape diff…</div></div>' +
         '</div>';
 
       const sel = document.getElementById('diffSelect');
@@ -876,28 +1313,124 @@ export function renderDevToolsHtml(): string {
         state.compareTapeId = sel.value;
         loadDiff();
       });
+      area.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.diffView = btn.getAttribute('data-dv');
+          renderDiff(area);
+        });
+      });
       loadDiff();
+    }
+
+    function fmtDelta(n, suffix = ' tok') {
+      const sign = n > 0 ? '+' : '';
+      return sign + fmtNum(n) + suffix;
     }
 
     async function loadDiff() {
       const out = document.getElementById('diffOut');
       if (!out || !state.activeTapeId || !state.compareTapeId) return;
-      const res = await fetch('/api/diff?base=' + encodeURIComponent(state.compareTapeId) + '&head=' + encodeURIComponent(state.activeTapeId));
-      const diff = await res.json();
-      if (!diff.hasDrift) {
-        out.innerHTML = '<div class="empty" style="color:var(--green)">✓ IDENTICAL TOOL CONTRACTS — 0 SCHEMA OR DESCRIPTION CHANGES.</div>';
+      const res = await fetch('/api/tape-diff?base=' + encodeURIComponent(state.compareTapeId) + '&head=' + encodeURIComponent(state.activeTapeId));
+      const data = await res.json();
+      if (data.error) {
+        out.innerHTML = '<div class="empty">' + esc(data.error) + '</div>';
         return;
       }
-      out.innerHTML = (diff.items || []).map((it) =>
-        '<div class="finding-card ' + (it.change === 'modified' ? 'critical' : 'medium') + '">' +
-          '<div style="display:flex;justify-content:space-between;margin-bottom:6px">' +
-            '<strong style="font-family:var(--mono)">' + esc(it.change.toUpperCase()) + ': ' + esc(it.toolName) + '</strong>' +
-            '<span class="stamp ' + (it.tokenDelta > 0 ? 'stamp-warn' : 'stamp-muted') + '">' + (it.tokenDelta >= 0 ? '+' : '') + fmtNum(it.tokenDelta) + ' tok</span>' +
+
+      const d = data.deltas;
+      const schemaDiff = data.schemaDiff || { hasDrift: false, items: [] };
+      const deltaStrip =
+        '<div class="delta-strip">' +
+          '<div class="delta-cell"><div class="kpi-label">STATIC SCHEMA Δ</div><div style="font-size:16px;font-weight:700;color:' + (d.staticTokens <= 0 ? 'var(--green)' : 'var(--amber)') + '">' + fmtDelta(d.staticTokens) + '</div><div class="kpi-sub">' + fmtNum(data.base.staticTokens) + ' → ' + fmtNum(data.head.staticTokens) + '</div></div>' +
+          '<div class="delta-cell"><div class="kpi-label">RUNTIME PAYLOAD Δ</div><div style="font-size:16px;font-weight:700;color:' + (d.runtimeTokens <= 0 ? 'var(--green)' : 'var(--amber)') + '">' + fmtDelta(d.runtimeTokens) + '</div><div class="kpi-sub">' + fmtNum(data.base.runtimeTokens) + ' → ' + fmtNum(data.head.runtimeTokens) + '</div></div>' +
+          '<div class="delta-cell"><div class="kpi-label">P95 LATENCY Δ</div><div style="font-size:16px;font-weight:700;color:' + (d.p95LatencyMs <= 0 ? 'var(--green)' : 'var(--amber)') + '">' + fmtDelta(d.p95LatencyMs, ' ms') + '</div><div class="kpi-sub">' + fmtNum(data.base.p95LatencyMs) + ' → ' + fmtNum(data.head.p95LatencyMs) + ' ms</div></div>' +
+          '<div class="delta-cell"><div class="kpi-label">CONTRACT CHANGES</div><div style="font-size:16px;font-weight:700;color:' + (schemaDiff.hasDrift ? 'var(--red)' : 'var(--green)') + '">' + (schemaDiff.items || []).length + '</div><div class="kpi-sub">' + (schemaDiff.hasDrift ? 'drift detected' : 'hashes match') + '</div></div>' +
+        '</div>';
+
+      if (state.diffView === 'schema') {
+        if (!schemaDiff.hasDrift) {
+          out.innerHTML = deltaStrip + '<div class="empty" style="color:var(--green)">✓ IDENTICAL TOOL CONTRACTS — 0 SCHEMA OR DESCRIPTION CHANGES.</div>';
+          return;
+        }
+        out.innerHTML = deltaStrip + (schemaDiff.items || []).map((it) =>
+          '<div class="finding-card ' + (it.change === 'modified' ? 'critical' : 'medium') + '">' +
+            '<div style="display:flex;justify-content:space-between;margin-bottom:6px">' +
+              '<strong style="font-family:var(--mono)">' + esc(it.change.toUpperCase()) + ': ' + esc(it.toolName) + '</strong>' +
+              '<span class="stamp ' + (it.tokenDelta > 0 ? 'stamp-warn' : 'stamp-ok') + '">' + fmtDelta(it.tokenDelta) + '</span>' +
+            '</div>' +
+            (it.previousHash ? '<div style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">SHA-256: ' + esc(it.previousHash.slice(0, 12)) + ' → ' + esc((it.currentHash || '').slice(0, 12)) + '</div>' : '') +
+            '<div class="sbs-grid" style="margin-top:8px;border:1px solid var(--hairline)">' +
+              '<div class="sbs-col"><div class="sbs-col-head"><span>BASE DESCRIPTION</span></div><pre class="code">' + esc(it.previousDescriptionPreview || '(absent)') + '</pre></div>' +
+              '<div class="sbs-col"><div class="sbs-col-head"><span>HEAD DESCRIPTION</span></div><pre class="code">' + esc(it.currentDescriptionPreview || '(removed)') + '</pre></div>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+        return;
+      }
+
+      // Side-by-Side Calls View
+      const calls = data.alignedCalls || [];
+      if (calls.length === 0) {
+        out.innerHTML = deltaStrip + '<div class="empty">No tools/call frames in selected tapes to compare side-by-side.</div>';
+        return;
+      }
+
+      out.innerHTML = deltaStrip + calls.map((c) => {
+        const badgeCls =
+          c.change === 'added' ? 'stamp-ok' :
+          c.change === 'removed' ? 'stamp-err' :
+          c.change === 'changed' ? 'stamp-warn' : 'stamp-muted';
+        const deltaColor = c.tokenDelta < 0 ? 'var(--green)' : c.tokenDelta > 0 ? 'var(--amber)' : 'var(--ink-3)';
+        const baseHtml = c.base
+          ? highlightJson(c.base.payload)
+          : '<span class="j-null">(not called in base tape)</span>';
+        const headHtml = c.head
+          ? highlightJson(c.head.payload)
+          : '<span class="j-null">(not called in head tape)</span>';
+        return '<div class="sbs-card">' +
+          '<div class="sbs-head">' +
+            '<span><strong>' + esc(c.toolName) + '</strong> <span style="color:var(--ink-3)">#' + c.occurrence + '</span></span>' +
+            '<span style="display:flex;align-items:center;gap:8px">' +
+              '<span style="color:' + deltaColor + '">' + fmtDelta(c.tokenDelta) + '</span>' +
+              '<span class="stamp ' + badgeCls + '">' + esc(c.change.toUpperCase()) + '</span>' +
+            '</span>' +
           '</div>' +
-          (it.previousHash ? '<div style="font-family:var(--mono);font-size:11px;color:var(--ink-3)">SHA-256: ' + esc(it.previousHash.slice(0, 12)) + ' → ' + esc((it.currentHash || '').slice(0, 12)) + '</div>' : '') +
-          (it.currentDescriptionPreview ? '<pre class="code" style="margin-top:8px">' + esc(it.currentDescriptionPreview) + '</pre>' : '') +
-        '</div>'
-      ).join('');
+          '<div class="sbs-grid">' +
+            '<div class="sbs-col">' +
+              '<div class="sbs-col-head"><span>BASE · ' + (c.base ? fmtNum(c.base.tokens) + ' tok · ' + (c.base.latencyMs ?? '—') + ' ms' : 'ABSENT') + '</span><span>' + esc(c.base ? c.base.status.toUpperCase() : '') + '</span></div>' +
+              '<pre class="code" style="max-height:280px">' + baseHtml + '</pre>' +
+            '</div>' +
+            '<div class="sbs-col">' +
+              '<div class="sbs-col-head"><span>HEAD · ' + (c.head ? fmtNum(c.head.tokens) + ' tok · ' + (c.head.latencyMs ?? '—') + ' ms' : 'ABSENT') + '</span><span>' + esc(c.head ? c.head.status.toUpperCase() : '') + '</span></div>' +
+              '<pre class="code" style="max-height:280px">' + headHtml + '</pre>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function connectSse() {
+      const pill = document.getElementById('ssePill');
+      const label = document.getElementById('sseLabel');
+      try {
+        const es = new EventSource('/api/events');
+        es.addEventListener('connected', () => {
+          pill.classList.remove('reconnecting');
+          label.textContent = 'LIVE SSE';
+        });
+        es.addEventListener('tapes_updated', () => {
+          pill.classList.remove('reconnecting');
+          label.textContent = 'LIVE SSE';
+          void fetchTapes(true);
+        });
+        es.onerror = () => {
+          pill.classList.add('reconnecting');
+          label.textContent = 'RECONNECTING';
+        };
+      } catch {
+        pill.classList.add('reconnecting');
+        label.textContent = 'POLLING';
+      }
     }
 
     document.querySelectorAll('.tab').forEach((tab) => {
@@ -914,14 +1447,15 @@ export function renderDevToolsHtml(): string {
       root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     });
 
-    document.getElementById('btnRefresh').addEventListener('click', () => fetchTapes());
+    document.getElementById('btnRefresh').addEventListener('click', () => fetchTapes(true));
 
     document.getElementById('btnExport').addEventListener('click', () => {
       if (!state.activeTapeId) return;
       window.location.href = '/api/tapes/' + encodeURIComponent(state.activeTapeId) + '/export';
     });
 
-    fetchTapes();
+    connectSse();
+    fetchTapes(false);
   </script>
 </body>
 </html>`;

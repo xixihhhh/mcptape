@@ -1,4 +1,5 @@
 import type {
+  ChaosConfig,
   FramingMode,
   JsonRpcId,
   JsonRpcRequest,
@@ -15,8 +16,10 @@ import { readTapeRecords } from '../core/tape.js';
 import { canonicalHash, canonicalJson, normalizeArgsForMatch } from '../utils/canonical.js';
 import { buildLockedServerEntry, diffServerAgainstLock } from '../core/lockfile.js';
 import { estimateJsonTokens } from '../core/tokens.js';
+import { CHAOS_ERROR_CODE, createChaosEngine } from '../core/chaos.js';
 import { spawnMcpChild, terminateChildGracefully } from '../utils/process.js';
 import { ansi, formatNumber } from '../utils/ansi.js';
+import { MCPTAPE_VERSION } from '../version.js';
 
 export interface RecordedCallEntry {
   method: string;
@@ -136,18 +139,22 @@ export interface ReplayOptions {
   matchMode?: 'exact' | 'normalized';
   delayMs?: number;
   realtime?: boolean;
+  chaos?: ChaosConfig;
   quiet?: boolean;
 }
 
 /**
  * Deterministic Offline CI VCR stdio MCP Server.
  * Replays initialize, tools/list, and tools/call responses directly from a recorded `.mcptape.jsonl`.
+ * Supports optional Chaos latency & error injection for stress-testing agent retries.
  * ZERO stdout pollution — all diagnostics go strictly to stderr.
  */
 export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
   const cassette = loadCassette(opts.tapePath);
   const matchMode = opts.strict ? 'exact' : opts.matchMode ?? 'normalized';
+  const chaosEngine = createChaosEngine(opts.chaos);
   const consumedIndices = new Set<number>();
+  const pendingWrites = new Set<Promise<void>>();
   let strictFailures = 0;
 
   const logStderr = (msg: string) => {
@@ -159,25 +166,37 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
   logStderr(
     `Serving VCR cassette "${cassette.serverName}" (${cassette.tools.length} tools, ${cassette.toolCalls.length} recorded calls, strict=${Boolean(
       opts.strict
-    )})`
+    )}${chaosEngine ? ', chaos=enabled' : ''})`
   );
 
-  const sendResponse = async (
+  const trackWrite = (p: Promise<void>) => {
+    pendingWrites.add(p);
+    void p.finally(() => pendingWrites.delete(p));
+  };
+
+  const sendResponse = (
     id: JsonRpcId,
     template: JsonRpcResponse,
     framing: FramingMode,
-    recordedLatencyMs = 0
+    recordedLatencyMs = 0,
+    extraDelayMs = 0
   ) => {
-    const delay = opts.realtime ? recordedLatencyMs : opts.delayMs ?? 0;
-    if (delay > 0) {
-      await new Promise((r) => setTimeout(r, delay));
-    }
-    const response: JsonRpcResponse = {
-      ...template,
-      jsonrpc: '2.0',
-      id,
-    };
-    process.stdout.write(serializeJsonRpcFrame(response, framing));
+    const task = (async () => {
+      const baseDelay = opts.realtime ? recordedLatencyMs : opts.delayMs ?? 0;
+      const totalDelay = baseDelay + extraDelayMs;
+      if (totalDelay > 0) {
+        await new Promise((r) => setTimeout(r, totalDelay));
+      }
+      const response: JsonRpcResponse = {
+        ...template,
+        jsonrpc: '2.0',
+        id,
+      };
+      if (!process.stdout.writableEnded) {
+        process.stdout.write(serializeJsonRpcFrame(response, framing));
+      }
+    })();
+    trackWrite(task);
   };
 
   const findToolCallMatch = (
@@ -245,7 +264,7 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
         result: {
           protocolVersion: '2025-03-26',
           capabilities: { tools: {} },
-          serverInfo: { name: `${cassette.serverName}-vcr`, version: '0.1.0' },
+          serverInfo: { name: `${cassette.serverName}-vcr`, version: MCPTAPE_VERSION },
         },
       };
       void sendResponse(reqId, initTpl, frame.framing);
@@ -293,9 +312,38 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
           ? (req.params as { name?: string; arguments?: unknown })
           : {};
       const toolName = params.name ?? '';
+
+      // Optional Chaos & Resilience fault/delay injection
+      const chaosDecision = chaosEngine?.nextDecision();
+      if (chaosDecision?.injectError) {
+        logStderr(`CHAOS ERROR (${toolName}): ${chaosDecision.errorMessage}`);
+        sendResponse(
+          reqId,
+          {
+            jsonrpc: '2.0',
+            id: reqId,
+            error: {
+              code: chaosDecision.errorCode ?? CHAOS_ERROR_CODE,
+              message:
+                chaosDecision.errorMessage ?? '[mcptape chaos] Simulated transient error',
+            },
+          },
+          frame.framing,
+          0,
+          chaosDecision.delayMs
+        );
+        return;
+      }
+
       const matched = findToolCallMatch(toolName, params.arguments ?? {});
       if (matched) {
-        void sendResponse(reqId, matched.responsePayload, frame.framing, matched.latencyMs);
+        sendResponse(
+          reqId,
+          matched.responsePayload,
+          frame.framing,
+          matched.latencyMs,
+          chaosDecision?.delayMs ?? 0
+        );
         return;
       }
 
@@ -304,14 +352,16 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
         params.arguments ?? {}
       ).slice(0, 140)}`;
       logStderr(`MISS: ${errMsg}`);
-      void sendResponse(
+      sendResponse(
         reqId,
         {
           jsonrpc: '2.0',
           id: reqId,
           error: { code: -32092, message: `[mcptape replay] ${errMsg}` },
         },
-        frame.framing
+        frame.framing,
+        0,
+        chaosDecision?.delayMs ?? 0
       );
       return;
     }
@@ -340,7 +390,13 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
     });
     process.stdin.on('end', () => {
       parser.flush();
-      resolve(opts.strict && strictFailures > 0 ? 1 : 0);
+      const finish = async () => {
+        if (pendingWrites.size > 0) {
+          await Promise.allSettled(Array.from(pendingWrites));
+        }
+        resolve(opts.strict && strictFailures > 0 ? 1 : 0);
+      };
+      void finish();
     });
     process.once('SIGINT', () => resolve(0));
     process.once('SIGTERM', () => resolve(0));
@@ -436,7 +492,7 @@ export async function runVerifyCommand(opts: VerifyOptions): Promise<number> {
     await send('initialize', {
       protocolVersion: '2025-03-26',
       capabilities: {},
-      clientInfo: { name: 'mcptape-verify', version: '0.1.0' },
+      clientInfo: { name: 'mcptape-verify', version: MCPTAPE_VERSION },
     });
     child.stdin?.write(
       serializeJsonRpcFrame({ jsonrpc: '2.0', method: 'notifications/initialized', params: {} })

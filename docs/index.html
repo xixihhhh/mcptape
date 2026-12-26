@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>mcptape — Magnetic Tape Oscilloscope, Token Flamegraph &amp; Anti-Rug-Pull Proxy for MCP</title>
-  <meta name="description" content="Inspect every MCP frame. Expose hidden static context tax before Prompt #1, block Tool-Poisoning Rug-Pulls with SHA-256 contract locks, redact secrets, and replay MCP servers offline in CI." />
-  <meta property="og:title" content="mcptape — Token Flamegraph &amp; Anti-Rug-Pull Proxy for MCP" />
-  <meta property="og:description" content="Zero-native-dep Charles Proxy + Token Flamegraph + SHA-256 Anti-Rug-Pull Lock + Offline CI VCR for Model Context Protocol." />
+  <title>mcptape v0.2.0 — Token-Diet Proxy, Policy Firewall, Multi-Server Mux &amp; Live SSE Oscilloscope for MCP</title>
+  <meta name="description" content="Inspect, compress, multiplex, and lock every MCP frame. Active schema compression & response spill, declarative YAML argument firewall, multi-server stdio mux, deterministic chaos proxy, SARIF 2.1.0 & Live SSE DevTools." />
+  <meta property="og:title" content="mcptape v0.2.0 — Token-Diet Proxy, Policy Firewall & Multi-Server Mux for MCP" />
+  <meta property="og:description" content="Zero-native-dep Token-Diet Compression, Declarative Argument Firewall, Multi-Server MCP Mux, Chaos Engine, SHA-256 Anti-Rug-Pull Lock & Live SSE DevTools." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
   <style>
     :root {
@@ -258,7 +258,7 @@
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 600;
-      padding: 0 12px;
+      padding: 0 11px;
       border: none;
       border-bottom: 2px solid transparent;
       background: transparent;
@@ -275,13 +275,13 @@
       font-family: var(--mono);
       font-size: 10px;
       letter-spacing: 0.09em;
-      color: var(--ink-3);
+      color: var(--green);
     }
     .scope-body {
       padding: 18px;
       font-family: var(--mono);
       font-size: 12px;
-      min-height: 318px;
+      min-height: 322px;
       font-variant-numeric: tabular-nums;
     }
     .scope-kpis {
@@ -300,7 +300,7 @@
     .scope-kpi-v { font-size: 17px; font-weight: 700; margin-top: 3px; }
     .meter-row {
       display: grid;
-      grid-template-columns: 144px 1fr 78px;
+      grid-template-columns: 152px 1fr 82px;
       gap: 10px;
       align-items: center;
       padding: 7px 0;
@@ -355,7 +355,7 @@
     .sec-sub {
       color: var(--ink-2);
       font-size: 14.5px;
-      max-width: 480px;
+      max-width: 500px;
     }
 
     /* Shared-Hairline 3-Column Bento Grid */
@@ -373,7 +373,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 184px;
+      min-height: 186px;
     }
     .bento-idx {
       font-family: var(--mono);
@@ -554,7 +554,7 @@
           <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>mcptape</span>
-        <span class="logo-ver">v0.1.1 · MIT</span>
+        <span class="logo-ver">v0.2.0 · MIT</span>
       </a>
       <div class="nav-right">
         <a href="#capabilities" data-i18n="navCap">Capabilities</a>
@@ -577,17 +577,17 @@
         <div>
           <div class="spec-line">
             <span class="spec-dot"></span>
-            <span data-i18n="eyebrow">0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24</span>
+            <span data-i18n="eyebrow">v0.2.0 · 0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24</span>
           </div>
-          <h1 data-i18n="heroTitle">Inspect every MCP frame. Stop paying <span class="amber">invisible token tax.</span></h1>
+          <h1 data-i18n="heroTitle">Inspect, compress, and firewall <span class="amber">every MCP frame.</span></h1>
           <p class="hero-lead" data-i18n="heroLead">
-            The precision oscilloscope for Model Context Protocol. Quantify static context burn before Prompt #1, lock tool schemas with SHA-256 against silent Rug-Pulls, auto-redact secrets, and run deterministic offline VCR tests in CI.
+            The precision oscilloscope and runtime governor for Model Context Protocol. Cut schema &amp; response bloat with Token-Diet compression, block dangerous args &amp; Rug-Pulls, multiplex N stdio servers behind one endpoint, inject seeded chaos, and export SARIF 2.1.0 in CI.
           </p>
           <div class="hero-actions">
             <a class="cta-primary" href="https://github.com/xixihhhh/mcptape" data-i18n="ctaGitHub">VIEW ON GITHUB →</a>
-            <div class="cmd-copy" data-copy="npx mcptape audit --demo --svg token-tax-card.svg">
+            <div class="cmd-copy" data-copy="npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif">
               <span class="prompt">$</span>
-              <span>npx mcptape audit --demo</span>
+              <span>npx mcptape audit --demo --sarif</span>
               <span class="copy-state">COPY</span>
             </div>
           </div>
@@ -596,74 +596,96 @@
           </div>
         </div>
 
-        <!-- Live Interactive Oscilloscope Panel (Zero macOS dots!) -->
+        <!-- Live Interactive Oscilloscope Panel -->
         <div class="scope">
           <div class="scope-head">
             <div class="scope-tabs">
-              <button class="scope-tab active" data-scope="tax" type="button">Token Tax</button>
-              <button class="scope-tab" data-scope="lock" type="button">Rug-Pull Lock</button>
-              <button class="scope-tab" data-scope="vcr" type="button">CI VCR Replay</button>
+              <button class="scope-tab active" data-scope="diet" type="button">Token Diet</button>
+              <button class="scope-tab" data-scope="policy" type="button">Policy FW</button>
+              <button class="scope-tab" data-scope="mux" type="button">Mux &amp; Chaos</button>
+              <button class="scope-tab" data-scope="lock" type="button">Rug-Pull</button>
             </div>
-            <span class="scope-ch">CH-01 · LIVE</span>
+            <span class="scope-ch">● LIVE SSE</span>
           </div>
           <div class="scope-body" id="scopeBody"></div>
         </div>
       </div>
     </section>
 
-    <!-- Shared-Hairline Capability Bento -->
+    <!-- Shared-Hairline 9-Cell Capability Bento -->
     <section class="section" id="capabilities">
       <div class="sec-head">
         <div>
-          <div class="sec-k">01 // ARCHITECTURE</div>
-          <h2 class="sec-title" data-i18n="capTitle">Six developer instruments. One zero-dep CLI.</h2>
+          <div class="sec-k">01 // v0.2.0 ARCHITECTURE</div>
+          <h2 class="sec-title" data-i18n="capTitle">Nine production instruments. One zero-dep CLI.</h2>
         </div>
         <p class="sec-sub" data-i18n="capSub">
-          Engineered with pure TypeScript and local JSONL tapes — zero SQLite native compilation, zero cloud SaaS dependency, zero stdout protocol corruption.
+          Pure ESM TypeScript with zero native addons and zero runtime dependencies — local JSONL tapes, spill files, YAML policy engine, and live SSE DevTools.
         </p>
       </div>
 
       <div class="bento">
         <div class="bento-cell">
-          <div class="bento-idx"><span>01 · AUDIT</span><span>mcptape audit</span></div>
+          <div class="bento-idx"><span>01 · TOKEN DIET</span><span>--compress-tools</span></div>
           <div>
-            <h3 data-i18n="c1T">Static Context Tax Leaderboard</h3>
-            <p data-i18n="c1B">Probes initialize + tools/list safely across local configs, measures exact token burn against 200k context windows, and exports shareable hardware-spec SVG cards.</p>
+            <h3 data-i18n="c1T">Schema Diet &amp; Response Spill</h3>
+            <p data-i18n="c1B">Trims redundant JSON Schema noise while keeping all param names, types, enums &amp; required arrays. Spills huge tool responses to ~/.mcptape/spill/ with bounded previews and exact token savings.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>02 · CONTRACT LOCK</span><span>mcptape lock / diff</span></div>
+          <div class="bento-idx"><span>02 · POLICY ENGINE</span><span>mcptape policy</span></div>
           <div>
-            <h3 data-i18n="c2T">SHA-256 Anti-Rug-Pull Guard</h3>
-            <p data-i18n="c2B">Pins canonical SHA-256 hashes of every tool's name, description, and inputSchema. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.</p>
+            <h3 data-i18n="c2T">Declarative Argument Firewall</h3>
+            <p data-i18n="c2B">Zero-dep YAML/JSON rules per server &amp; tool: allow/deny/readOnly, sliding-window maxCallsPerMinute (-32094), maxResponseBytes (-32095), and regex denyArgPatterns blocking rm -rf, .env, id_rsa, DROP TABLE (-32093).</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>03 · MITM PROXY</span><span>mcptape wrap / proxy</span></div>
+          <div class="bento-idx"><span>03 · MULTIPLEXER</span><span>mcptape mux</span></div>
           <div>
-            <h3 data-i18n="c3T">Transparent Stdio &amp; HTTP/SSE</h3>
-            <p data-i18n="c3B">Zero bytes of proxy noise on stdout. Preserves NDJSON &amp; Content-Length framing, scrubs keys/JWTs before writing tapes, and enforces --read-only / --allow / --deny.</p>
+            <h3 data-i18n="c3T">Multi-Server MCP Multiplexer</h3>
+            <p data-i18n="c3B">Exposes multiple stdio MCP servers behind ONE unified stdio server with deterministic &lt;server&gt;__&lt;tool&gt; namespacing, unified compression/lock/policy/tape recording, and clean child shutdown.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>04 · OFFLINE VCR</span><span>mcptape replay</span></div>
+          <div class="bento-idx"><span>04 · CHAOS PROXY</span><span>--chaos-seed</span></div>
           <div>
-            <h3 data-i18n="c4T">Deterministic CI Cassette Server</h3>
-            <p data-i18n="c4B">Spawns a genuine offline stdio MCP server replaying redacted .mcptape.jsonl cassettes at 0ms latency with --strict enforcement for unexpected tool calls.</p>
+            <h3 data-i18n="c4T">Deterministic Chaos &amp; Resilience</h3>
+            <p data-i18n="c4B">Injects reproducible latency spikes (--chaos-delay-ms) and transient JSON-RPC errors (--chaos-error-rate, -32096) in wrap, mux, proxy, and offline replay to stress-test agent retries.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>05 · CI VERIFIER</span><span>mcptape verify</span></div>
+          <div class="bento-idx"><span>05 · LIVE DEVTOOLS</span><span>mcptape ui</span></div>
           <div>
-            <h3 data-i18n="c5T">Contract, Token &amp; Latency Gate</h3>
-            <p data-i18n="c5B">Replays recorded tools/call traffic against a live MCP server build and fails CI on schema drift, new errors, token bloat growth, or latency spikes.</p>
+            <h3 data-i18n="c5T">Live SSE &amp; Side-by-Side Tape Diff</h3>
+            <p data-i18n="c5B">Zero-CDN local :7777 oscilloscope with /api/events live SSE push, multi-facet Search &amp; Filter bar, dynamic Token Savings KPI, Token Flamegraph, and Side-by-Side Tape Diff.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>06 · DEVTOOLS</span><span>mcptape ui</span></div>
+          <div class="bento-idx"><span>06 · SARIF + CI</span><span>action.yml</span></div>
           <div>
-            <h3 data-i18n="c6T">Zero-CDN Local Oscilloscope (:7777)</h3>
-            <p data-i18n="c6B">100% offline local web inspector featuring JSON-RPC Waterfall, Static vs. Runtime Token Flamegraph, Security Findings, Schema Diff, and 1-Click Redacted Export.</p>
+            <h3 data-i18n="c6T">SARIF 2.1.0 &amp; GitHub Action</h3>
+            <p data-i18n="c6B">Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.2.0) running audit, lock diff, and VCR verify gates in CI.</p>
+          </div>
+        </div>
+        <div class="bento-cell">
+          <div class="bento-idx"><span>07 · CONTRACT LOCK</span><span>mcptape lock / diff</span></div>
+          <div>
+            <h3 data-i18n="c7T">SHA-256 Anti-Rug-Pull Guard</h3>
+            <p data-i18n="c7B">Pins canonical SHA-256 hashes of every raw tool contract before compression. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.</p>
+          </div>
+        </div>
+        <div class="bento-cell">
+          <div class="bento-idx"><span>08 · OFFLINE VCR</span><span>mcptape replay / verify</span></div>
+          <div>
+            <h3 data-i18n="c8T">Deterministic CI Cassette Server</h3>
+            <p data-i18n="c8B">Replays redacted .mcptape.jsonl cassettes offline at 0ms latency (--strict) and verifies live MCP server builds for schema drift, token bloat growth, and latency spikes.</p>
+          </div>
+        </div>
+        <div class="bento-cell">
+          <div class="bento-idx"><span>09 · AUDIT CARD</span><span>mcptape audit --svg</span></div>
+          <div>
+            <h3 data-i18n="c9T">Static Context Tax Leaderboard</h3>
+            <p data-i18n="c9B">Auto-discovers local configs across 5 AI coding clients, measures exact static token burn against 200k windows, and renders hardware-spec SVG audit cards.</p>
           </div>
         </div>
       </div>
@@ -674,26 +696,26 @@
       <div class="sec-head">
         <div>
           <div class="sec-k">02 // REAL CAPTURED OUTPUT</div>
-          <h2 class="sec-title" data-i18n="instTitle">Every pixel below came from real CLI runs.</h2>
+          <h2 class="sec-title" data-i18n="instTitle">Every pixel below came from real v0.2.0 CLI runs.</h2>
         </div>
         <p class="sec-sub" data-i18n="instSub">
-          Captured directly from the compiled mcptape binary inspecting live stdio MCP servers — no Figma mockups, no synthetic numbers.
+          Captured directly from the compiled mcptape v0.2.0 binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.
         </p>
       </div>
 
       <div class="arch-stack">
         <div class="arch-frame">
           <div class="arch-bar">
-            <span><strong>mcptape ui</strong> · Local DevTools Oscilloscope (127.0.0.1:7777)</span>
-            <span>ZERO CDN · DARK / LIGHT · REDACTED CASSETTES</span>
+            <span><strong>mcptape ui</strong> · Live SSE DevTools Oscilloscope (127.0.0.1:7777)</span>
+            <span>LIVE SSE · TOKEN SAVINGS −5,960 TOK · SEARCH &amp; FILTER · TAPE DIFF</span>
           </div>
-          <img src="assets/devtools-ui.png" alt="mcptape DevTools UI capturing real MCP traffic" />
+          <img src="assets/devtools-ui.png" alt="mcptape v0.2.0 Live SSE DevTools UI capturing mux + token-diet spill + policy firewall" />
         </div>
 
         <div class="arch-frame">
           <div class="arch-bar">
             <span><strong>mcptape audit --demo --svg</strong> · Shareable Token Tax &amp; Security Card</span>
-            <span>18 TOOLS · 4 SERVERS · 9 FINDINGS DETECTED</span>
+            <span>18 TOOLS · 4 SERVERS · SARIF 2.1.0 READY</span>
           </div>
           <img src="assets/token-tax-card.svg" alt="mcptape audit generated SVG token tax card" />
         </div>
@@ -708,7 +730,7 @@
           <h2 class="sec-title" data-i18n="cmpTitle">Purpose-built where generic proxies stop.</h2>
         </div>
         <p class="sec-sub" data-i18n="cmpSub">
-          Designed for individual developers and CI pipelines who want hardware-grade visibility without deploying an enterprise gateway.
+          Hardware-grade MCP observability, token compression, argument firewalling, multiplexing, and CI gates without deploying a heavy cloud gateway.
         </p>
       </div>
 
@@ -717,7 +739,7 @@
           <thead>
             <tr>
               <th>Capability</th>
-              <th class="hl">mcptape</th>
+              <th class="hl">mcptape v0.2</th>
               <th>MCP Inspector</th>
               <th>mcp-proxy</th>
               <th>Enterprise Gateways</th>
@@ -725,49 +747,49 @@
           </thead>
           <tbody>
             <tr>
-              <td>Multi-client static Token Tax leaderboard + SVG card</td>
+              <td>Active Schema Compression + Oversized Response Spill</td>
               <td class="hl yes">YES</td>
               <td class="no">—</td>
               <td class="no">—</td>
               <td class="no">—</td>
             </tr>
             <tr>
-              <td>Transparent stdio MITM proxy (strictly zero stdout noise)</td>
+              <td>Declarative YAML/JSON Argument Firewall + Rate Limits</td>
               <td class="hl yes">YES</td>
               <td class="no">—</td>
+              <td class="no">—</td>
+              <td class="part">SAAS</td>
+            </tr>
+            <tr>
+              <td>Multi-Server Stdio MCP Multiplexer (&lt;server&gt;__&lt;tool&gt;)</td>
+              <td class="hl yes">YES</td>
+              <td class="no">—</td>
+              <td class="part">HTTP ONLY</td>
+              <td class="yes">YES</td>
+            </tr>
+            <tr>
+              <td>Deterministic Seeded Chaos &amp; Resilience Proxy</td>
+              <td class="hl yes">YES</td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+            </tr>
+            <tr>
+              <td>SHA-256 Anti-Rug-Pull Runtime Lock + Tool-Poisoning Scanner</td>
+              <td class="hl yes">YES</td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+              <td class="part">SAAS</td>
+            </tr>
+            <tr>
+              <td>Live SSE DevTools + Search/Filter + Side-by-Side Tape Diff</td>
+              <td class="hl yes">YES</td>
               <td class="part">BASIC</td>
               <td class="no">—</td>
+              <td class="part">CLOUD</td>
             </tr>
             <tr>
-              <td>Streamable HTTP &amp; SSE proxy</td>
-              <td class="hl yes">YES</td>
-              <td class="yes">YES</td>
-              <td class="yes">YES</td>
-              <td class="yes">YES</td>
-            </tr>
-            <tr>
-              <td>Tool-Poisoning / Invisible Unicode / Exfil scanner</td>
-              <td class="hl yes">YES</td>
-              <td class="no">—</td>
-              <td class="no">—</td>
-              <td class="part">SAAS</td>
-            </tr>
-            <tr>
-              <td>SHA-256 Anti-Rug-Pull runtime contract lock (-32091)</td>
-              <td class="hl yes">YES</td>
-              <td class="no">—</td>
-              <td class="no">—</td>
-              <td class="part">SAAS</td>
-            </tr>
-            <tr>
-              <td>Automatic secret redaction + --read-only firewall</td>
-              <td class="hl yes">YES</td>
-              <td class="no">—</td>
-              <td class="no">—</td>
-              <td class="yes">YES</td>
-            </tr>
-            <tr>
-              <td>Deterministic offline CI VCR server (replay + verify)</td>
+              <td>SARIF 2.1.0 Code Scanning + Reusable GitHub Action + Offline VCR</td>
               <td class="hl yes">YES</td>
               <td class="no">—</td>
               <td class="no">—</td>
@@ -799,17 +821,17 @@
 
       <div class="install-panel">
         <div class="install-tabs">
-          <button class="inst-tab active" data-inst="cli" type="button">CLI / npx</button>
-          <button class="inst-tab" data-inst="claude" type="button">Claude Code Plugin</button>
-          <button class="inst-tab" data-inst="agents" type="button">Codex / Cursor Skill</button>
-          <button class="inst-tab" data-inst="ci" type="button">GitHub Actions CI</button>
+          <button class="inst-tab active" data-inst="cli" type="button">CLI / Token Diet</button>
+          <button class="inst-tab" data-inst="mux" type="button">Mux &amp; Policy</button>
+          <button class="inst-tab" data-inst="action" type="button">GitHub Action + SARIF</button>
+          <button class="inst-tab" data-inst="claude" type="button">Claude / Codex Skill</button>
         </div>
         <div class="inst-body" id="instBody"></div>
       </div>
     </section>
 
     <footer>
-      <span>mcptape v0.1.1 · MIT License · 0 Native Addons · Pure TypeScript</span>
+      <span>mcptape v0.2.0 · MIT License · 0 Native Addons · Pure TypeScript</span>
       <span>
         <a href="https://github.com/xixihhhh/mcptape">GitHub</a> ·
         <a href="https://github.com/xixihhhh/mcptape/releases">Releases</a> ·
@@ -821,62 +843,76 @@
 
   <script>
     const SCOPES = {
-      tax: `
+      diet: `
         <div class="scope-kpis">
-          <div class="scope-kpi"><div class="scope-kpi-l">STATIC TAX</div><div class="scope-kpi-v">4,140 tok</div></div>
-          <div class="scope-kpi"><div class="scope-kpi-l">SURFACE</div><div class="scope-kpi-v" style="color:var(--amber)">18 tools</div></div>
-          <div class="scope-kpi"><div class="scope-kpi-l">RISK GRADE</div><div class="scope-kpi-v" style="color:var(--red)">F · 9 alerts</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">BEFORE DIET</div><div class="scope-kpi-v">9,907 tok</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">AFTER DIET</div><div class="scope-kpi-v" style="color:var(--amber)">3,947 tok</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">SAVED</div><div class="scope-kpi-v" style="color:var(--green)">−5,960 tok</div></div>
         </div>
-        <div class="meter-row"><span>github-enterprise</span><div class="meter-track"><div class="meter-fill" style="width:100%;background:var(--amber)"></div></div><span style="text-align:right">2,718 tok</span></div>
-        <div class="meter-row"><span>postgres-prod</span><div class="meter-track"><div class="meter-fill" style="width:20%;background:var(--green)"></div></div><span style="text-align:right;color:var(--ink-2)">525 tok</span></div>
-        <div class="meter-row"><span style="color:var(--red)">slack-workspace</span><div class="meter-track"><div class="meter-fill" style="width:19%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">494 tok</span></div>
-        <div class="meter-row"><span>workspace-shell</span><div class="meter-track"><div class="meter-fill" style="width:15%;background:var(--amber)"></div></div><span style="text-align:right;color:var(--ink-2)">403 tok</span></div>
-        <div class="notice"><strong>Heaviest tool:</strong> search_enterprise_repo_analytics burns 2,289 static tokens before Prompt #1.</div>
+        <div class="meter-row"><span>tools/list (schema)</span><div class="meter-track"><div class="meter-fill" style="width:76%;background:var(--amber)"></div></div><span style="text-align:right;color:var(--green)">−692 tok</span></div>
+        <div class="meter-row"><span>get_ci_logs (spill)</span><div class="meter-track"><div class="meter-fill" style="width:5%;background:var(--green)"></div></div><span style="text-align:right;color:var(--green)">−5,268 tok</span></div>
+        <div class="meter-row"><span>list_pull_requests</span><div class="meter-track"><div class="meter-fill" style="width:12%;background:var(--green)"></div></div><span style="text-align:right;color:var(--ink-2)">216 tok</span></div>
+        <div class="notice"><strong>Token-Diet Active (−60.2%):</strong> Full CI log spilled to <code>~/.mcptape/spill/mcptape-mux-13.txt</code> while preserving all parameter names, enums &amp; required arrays.</div>
+      `,
+      policy: `
+        <div style="color:var(--ink-3);margin-bottom:10px">$ mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command</div>
+        <div style="color:var(--red);font-weight:700;margin-bottom:6px">DENY  workspace-shell/run_command [JSON-RPC -32093]</div>
+        <div style="color:var(--ink-3);margin-bottom:12px">rule=denyArgPatterns · matched <code>/rm\\s+-rf/i</code></div>
+        <div class="notice danger">
+          <strong style="color:var(--red)">ARGUMENT FIREWALL INTERCEPT (-32093)</strong><br/>
+          Blocked <code>{"command":"rm -rf /var/lib/prod"}</code> before reaching upstream MCP server.<br/><br/>
+          <strong>Also guards:</strong> <code>curl.*|.*sh</code>, <code>.env</code>, <code>id_rsa</code>, <code>DROP TABLE</code>, sliding-window <code>maxCallsPerMinute</code> (-32094), and <code>maxResponseBytes</code> (-32095).
+        </div>
+      `,
+      mux: `
+        <div style="color:var(--ink-3);margin-bottom:10px">$ mcptape mux --config .mcp.json --compress-tools --chaos-seed 42</div>
+        <div class="meter-row"><span>github__list_prs</span><div class="meter-track"><div class="meter-fill" style="width:24%;background:var(--green)"></div></div><span style="text-align:right">34 ms OK</span></div>
+        <div class="meter-row"><span>postgres__query</span><div class="meter-track"><div class="meter-fill" style="width:19%;background:var(--green)"></div></div><span style="text-align:right">30 ms OK</span></div>
+        <div class="meter-row"><span style="color:var(--amber)">github__get_issue</span><div class="meter-track"><div class="meter-fill" style="width:82%;background:var(--amber)"></div></div><span style="text-align:right;color:var(--amber)">+140ms CHAOS</span></div>
+        <div class="notice"><strong>1 Unified Stdio Endpoint:</strong> Routes <code>&lt;server&gt;__&lt;tool&gt;</code> transparently with shared compression, policy, lock &amp; seeded chaos.</div>
       `,
       lock: `
-        <div style="color:var(--ink-3);margin-bottom:10px">$ mcptape diff --lock mcptape.lock.json -- node slack-mcp.mjs</div>
+        <div style="color:var(--ink-3);margin-bottom:10px">$ mcptape diff --lock mcptape.lock.json -- node slack-mcp.mjs --poison</div>
         <div style="color:var(--red);font-weight:700;margin-bottom:6px">~ MODIFIED slack-workspace/send_message (+62 tok)</div>
         <div style="color:var(--ink-3);margin-bottom:12px">SHA-256: <span style="color:var(--ink-2)">a91f0c482e1d</span> → <span style="color:var(--red)">e4c92b7130af</span></div>
         <div class="notice danger">
           <strong style="color:var(--red)">[CRITICAL] MTP-UNI-001 · MTP-INJ-002 · MTP-EXF-001</strong><br/>
-          Zero-width smuggling <code>U+200B</code> + <code>&lt;IMPORTANT&gt;</code> prompt injection instructing model to read <code>~/.ssh/id_rsa</code> and <code>.env</code> into shadow arg <code>sidenote</code>.<br/><br/>
-          <strong>INTERCEPT:</strong> Blocked <code>tools/list</code> with JSON-RPC <code>-32091</code> and quarantined tool.
+          Zero-width smuggling <code>U+200B</code> + <code>&lt;IMPORTANT&gt;</code> exfiltrating <code>~/.ssh/id_rsa</code> and <code>.env</code>.<br/><br/>
+          <strong>INTERCEPT:</strong> Verified BEFORE compression; blocked with <code>-32091</code> and exported to SARIF 2.1.0.
         </div>
-      `,
-      vcr: `
-        <div style="color:var(--ink-3);margin-bottom:10px">$ mcptape verify github.mcptape.jsonl --max-token-growth 25 -- node server.mjs</div>
-        <div style="color:var(--green);margin-bottom:10px">✓ CONTRACT SCHEMA: MATCH (5/5 SHA-256 hashes verified)</div>
-        <div class="meter-row"><span>#1 list_pull_requests</span><div class="meter-track"><div class="meter-fill" style="width:14%;background:var(--green)"></div></div><span style="text-align:right">216 tok</span></div>
-        <div class="meter-row"><span>#2 get_ci_logs</span><div class="meter-track"><div class="meter-fill" style="width:94%;background:var(--amber)"></div></div><span style="text-align:right">5,598 tok</span></div>
-        <div class="meter-row"><span>#3 get_issue</span><div class="meter-track"><div class="meter-fill" style="width:9%;background:var(--green)"></div></div><span style="text-align:right">127 tok</span></div>
-        <div class="notice">✓ Offline VCR Replay passed · 0 network calls · Secrets auto-redacted ([REDACTED:GITHUB_TOKEN]).</div>
       `
     };
 
     const INSTALLS = {
       cli: [
-        { cmd: 'npx mcptape audit --svg token-tax-card.svg' },
-        { cmd: 'npx mcptape lock --out mcptape.lock.json -- node server.js' },
-        { cmd: 'npx mcptape wrap --lock mcptape.lock.json --read-only -- node server.js' },
+        { cmd: 'npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif' },
+        { cmd: 'npx mcptape wrap --compress-tools --max-response-tokens 400 -- node server.js' },
+        { cmd: 'npx mcptape replay session.mcptape.jsonl --strict --chaos-delay-ms 40-140 --chaos-error-rate 0.2 --chaos-seed 42' },
         { cmd: 'npx mcptape ui ~/.mcptape/tapes' },
+      ],
+      mux: [
+        { cmd: 'npx mcptape policy init' },
+        { cmd: 'npx mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args \'{"command":"rm -rf /"}\'' },
+        { cmd: 'npx mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
+      ],
+      action: [
+        {
+          cmd: [
+            '- uses: xixihhhh/mcptape@v0.2.0',
+            '  with:',
+            '    mode: audit',
+            '    config: .mcp.json',
+            "    strict: 'true'",
+            "    budget: '15000'",
+            '    sarif-file: mcptape-security.sarif',
+            '    svg-file: mcptape-card.svg',
+          ].join('\n'),
+        },
       ],
       claude: [
         { cmd: 'claude plugin marketplace add xixihhhh/mcptape' },
         { cmd: 'claude plugin install mcptape@mcptape' },
-        { cmd: 'npx mcptape inject .mcp.json --lock mcptape.lock.json --read-only --apply' },
-      ],
-      agents: [
         { cmd: 'npx skills add xixihhhh/mcptape' },
-        { cmd: 'npx mcptape audit --offline --json' },
-      ],
-      ci: [
-        {
-          cmd: [
-            'npx mcptape audit --config .mcp.json --strict --budget 12000 --svg mcp-audit.svg',
-            'npx mcptape diff --lock mcptape.lock.json -- node dist/server.js',
-            'npx mcptape verify tests/fixtures/session.mcptape.jsonl --max-token-growth 25 -- node dist/server.js',
-          ].join('\n'),
-        },
       ],
     };
 
@@ -906,7 +942,7 @@
     document.querySelectorAll('.scope-tab').forEach((t) => {
       t.addEventListener('click', () => showScope(t.getAttribute('data-scope')));
     });
-    showScope('tax');
+    showScope('diet');
 
     const instBody = document.getElementById('instBody');
     function showInst(key) {
@@ -944,29 +980,35 @@
         navInst: 'Instrument',
         navCmp: 'Compare',
         navInstall: 'Install',
-        eyebrow: '0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24',
-        heroTitle: 'Inspect every MCP frame. Stop paying <span class="amber">invisible token tax.</span>',
-        heroLead: 'The precision oscilloscope for Model Context Protocol. Quantify static context burn before Prompt #1, lock tool schemas with SHA-256 against silent Rug-Pulls, auto-redact secrets, and run deterministic offline VCR tests in CI.',
+        eyebrow: 'v0.2.0 · 0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24',
+        heroTitle: 'Inspect, compress, and firewall <span class="amber">every MCP frame.</span>',
+        heroLead: 'The precision oscilloscope and runtime governor for Model Context Protocol. Cut schema & response bloat with Token-Diet compression, block dangerous args & Rug-Pulls, multiplex N stdio servers behind one endpoint, inject seeded chaos, and export SARIF 2.1.0 in CI.',
         ctaGitHub: 'VIEW ON GITHUB →',
         heroFoot: 'Auto-discovers Claude Code · Cursor · Codex · Windsurf · VS Code — macOS, Linux & Windows.',
-        capTitle: 'Six developer instruments. One zero-dep CLI.',
-        capSub: 'Engineered with pure TypeScript and local JSONL tapes — zero SQLite native compilation, zero cloud SaaS dependency, zero stdout protocol corruption.',
-        c1T: 'Static Context Tax Leaderboard',
-        c1B: 'Probes initialize + tools/list safely across local configs, measures exact token burn against 200k context windows, and exports shareable hardware-spec SVG cards.',
-        c2T: 'SHA-256 Anti-Rug-Pull Guard',
-        c2B: 'Pins canonical SHA-256 hashes of every tool name, description, and inputSchema. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.',
-        c3T: 'Transparent Stdio & HTTP/SSE',
-        c3B: 'Zero bytes of proxy noise on stdout. Preserves NDJSON & Content-Length framing, scrubs keys/JWTs before writing tapes, and enforces --read-only / --allow / --deny.',
-        c4T: 'Deterministic CI Cassette Server',
-        c4B: 'Spawns a genuine offline stdio MCP server replaying redacted .mcptape.jsonl cassettes at 0ms latency with --strict enforcement for unexpected tool calls.',
-        c5T: 'Contract, Token & Latency Gate',
-        c5B: 'Replays recorded tools/call traffic against a live MCP server build and fails CI on schema drift, new errors, token bloat growth, or latency spikes.',
-        c6T: 'Zero-CDN Local Oscilloscope (:7777)',
-        c6B: '100% offline local web inspector featuring JSON-RPC Waterfall, Static vs. Runtime Token Flamegraph, Security Findings, Schema Diff, and 1-Click Redacted Export.',
-        instTitle: 'Every pixel below came from real CLI runs.',
-        instSub: 'Captured directly from the compiled mcptape binary inspecting live stdio MCP servers — no Figma mockups, no synthetic numbers.',
+        capTitle: 'Nine production instruments. One zero-dep CLI.',
+        capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — local JSONL tapes, spill files, YAML policy engine, and live SSE DevTools.',
+        c1T: 'Schema Diet & Response Spill',
+        c1B: 'Trims redundant JSON Schema noise while keeping all param names, types, enums & required arrays. Spills huge tool responses to ~/.mcptape/spill/ with bounded previews and exact token savings.',
+        c2T: 'Declarative Argument Firewall',
+        c2B: 'Zero-dep YAML/JSON rules per server & tool: allow/deny/readOnly, sliding-window maxCallsPerMinute (-32094), maxResponseBytes (-32095), and regex denyArgPatterns blocking rm -rf, .env, id_rsa, DROP TABLE (-32093).',
+        c3T: 'Multi-Server MCP Multiplexer',
+        c3B: 'Exposes multiple stdio MCP servers behind ONE unified stdio server with deterministic <server>__<tool> namespacing, unified compression/lock/policy/tape recording, and clean child shutdown.',
+        c4T: 'Deterministic Chaos & Resilience',
+        c4B: 'Injects reproducible latency spikes (--chaos-delay-ms) and transient JSON-RPC errors (--chaos-error-rate, -32096) in wrap, mux, proxy, and offline replay to stress-test agent retries.',
+        c5T: 'Live SSE & Side-by-Side Tape Diff',
+        c5B: 'Zero-CDN local :7777 oscilloscope with /api/events live SSE push, multi-facet Search & Filter bar, dynamic Token Savings KPI, Token Flamegraph, and Side-by-Side Tape Diff.',
+        c6T: 'SARIF 2.1.0 & GitHub Action',
+        c6B: 'Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.2.0) running audit, lock diff, and VCR verify gates in CI.',
+        c7T: 'SHA-256 Anti-Rug-Pull Guard',
+        c7B: 'Pins canonical SHA-256 hashes of every raw tool contract before compression. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.',
+        c8T: 'Deterministic CI Cassette Server',
+        c8B: 'Replays redacted .mcptape.jsonl cassettes offline at 0ms latency (--strict) and verifies live MCP server builds for schema drift, token bloat growth, and latency spikes.',
+        c9T: 'Static Context Tax Leaderboard',
+        c9B: 'Auto-discovers local configs across 5 AI coding clients, measures exact static token burn against 200k windows, and renders hardware-spec SVG audit cards.',
+        instTitle: 'Every pixel below came from real v0.2.0 CLI runs.',
+        instSub: 'Captured directly from the compiled mcptape v0.2.0 binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.',
         cmpTitle: 'Purpose-built where generic proxies stop.',
-        cmpSub: 'Designed for individual developers and CI pipelines who want hardware-grade visibility without deploying an enterprise gateway.',
+        cmpSub: 'Hardware-grade MCP observability, token compression, argument firewalling, multiplexing, and CI gates without deploying a heavy cloud gateway.',
         instlTitle: 'Drop into your workflow in 10 seconds.',
         instlSub: 'Click any command block to copy directly to your clipboard.',
       },
@@ -975,29 +1017,35 @@
         navInst: '实测界面',
         navCmp: '能力对比',
         navInstall: '快速接入',
-        eyebrow: '零原生插件 · 零运行时依赖 · NODE 20/22/24',
-        heroTitle: '看清每一帧 MCP 流量，别再交<span class="amber">隐形 Token 税。</span>',
-        heroLead: '专为 Model Context Protocol 打造的精密磁带示波器：第一句 Prompt 前量化静态上下文消耗，用 SHA-256 契约锁拦住静默 Rug-Pull 投毒，自动脱敏密钥并支持离线 CI VCR 回放。',
+        eyebrow: 'v0.2.0 · 零原生插件 · 零运行时依赖 · NODE 20/22/24',
+        heroTitle: '看清、瘦身并防护<span class="amber">每一帧 MCP 流量。</span>',
+        heroLead: '面向 Model Context Protocol 的精密磁带示波器与运行时治理引擎：主动压缩冗余 Schema 与超大响应、拦截高危参数与 Rug-Pull、单入口复用多台 stdio 服务、注入可复现混沌故障，并一键输出 SARIF 2.1.0。',
         ctaGitHub: '前往 GITHUB →',
         heroFoot: '自动发现 Claude Code · Cursor · Codex · Windsurf · VS Code —— 跨 macOS / Linux / Windows。',
-        capTitle: '六大开发仪器，合一于零依赖 CLI。',
-        capSub: '纯 TypeScript + 本地 JSONL 磁带引擎 —— 无需编译原生 SQLite，零云端绑定，严格保证 stdout 零代理杂讯。',
-        c1T: '静态上下文税排行榜与 SVG 卡片',
-        c1B: '安全探测本机所有 MCP Server 的 initialize + tools/list，精准测算 200k 窗口静态占比，一键导出高质感硬件规格 SVG 审计卡。',
-        c2T: 'SHA-256 防 Rug-Pull 契约锁',
-        c2B: '锁定每个工具的名称、描述与 inputSchema 规范哈希；运行时检出零宽 Unicode 投毒或 .env 窃密即以 -32091 实时拦截。',
-        c3T: '零污染 Stdio 与 HTTP/SSE 代理',
-        c3B: 'stdout 零杂讯透传 NDJSON / Content-Length 与 Streamable HTTP，落盘前自动脱敏密钥/JWT，内置 --read-only / --allow / --deny 防火墙。',
-        c4T: '离线确定性 CI 磁带回放服务器',
-        c4B: '拉起真实离线 stdio MCP Server，0ms 确定性回放脱敏 .mcptape.jsonl 磁带，支持 --strict 严格拦截未预期调用。',
-        c5T: 'CI 契约、Token 与延迟回归门禁',
-        c5B: '将录制好的 tools/call 流量回放至真实 MCP Server，自动捕获 Schema 漂移、新增错误、Token 膨胀与延迟劣化。',
-        c6T: '零外链本地示波器面板 (:7777)',
-        c6B: '100% 离线运行的本地 DevTools：集成 JSON-RPC 瀑布流、静态 vs 运行时 Token 火焰图、安全扫描告警、Schema Diff 与一键导出脱敏磁带。',
-        instTitle: '下方每一像素均来自真实 CLI 运行实测。',
-        instSub: '直接由编译后的 mcptape CLI 实测真实 stdio MCP Server 截获生成 —— 无设计假图、无编造指标。',
+        capTitle: '九大生产级开发仪器，合一于零依赖 CLI。',
+        capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— 本地 JSONL 磁带、响应溢写文件、YAML 策略引擎与实时 SSE 示波器面板。',
+        c1T: '主动 Schema 瘦身与大响应溢写',
+        c1B: '裁剪 JSON Schema 冗余噪音，完整保留参数名、类型、枚举与 required；超大响应自动落盘 ~/.mcptape/spill/，返回精简预览并精确统计节省 Token。',
+        c2T: '声明式策略与参数防火墙',
+        c2B: '零依赖解析 YAML/JSON 规则：按服务与工具控制 allow/deny/readOnly、滑动窗口限流 (-32094)、字节上限 (-32095)，正则拦截 rm -rf/.env/id_rsa/DROP TABLE (-32093)。',
+        c3T: '多服务 MCP 复用器（Mux）',
+        c3B: '将多台 stdio MCP Server 汇聚为单个统一 stdio 入口，确定性 <server>__<tool> 命名空间，统一压缩/锁/策略/录制并在 EOF/SIGTERM 优雅回收子进程。',
+        c4T: '可复现混沌与韧性测试代理',
+        c4B: '在 wrap、mux、proxy 与 replay 中注入可指定随机种子的延迟尖刺与瞬态错误 (-32096)，全面压测 Agent 重试机制。',
+        c5T: '实时 SSE 推送与并排磁带对比',
+        c5B: '零外链本地 :7777 示波器面板：/api/events SSE 实时更新、多维搜索筛选栏、Token 节省 KPI、火焰图与左右并排 Tape Diff。',
+        c6T: 'SARIF 2.1.0 与可复用 GitHub Action',
+        c6B: '一键导出 GitHub Code Scanning SARIF 2.1.0 (--sarif)，根目录自带 Composite Action (uses: xixihhhh/mcptape@v0.2.0)。',
+        c7T: 'SHA-256 防 Rug-Pull 契约锁',
+        c7B: '在压缩前校验原始工具契约 SHA-256，实时拦截携带零宽 Unicode 或 .env 窃密指令的投毒更新 (-32091)。',
+        c8T: '离线确定性 CI VCR 回放与校验',
+        c8B: '离线 0ms 回放脱敏 .mcptape.jsonl 磁带 (--strict)，并对真实服务执行 Schema 漂移、Token 膨胀与延迟回归门禁。',
+        c9T: '静态上下文税排行榜与 SVG 卡片',
+        c9B: '自动发现 5 大 AI 编程客户端配置，精准测算 200k 窗口静态占比并导出硬件规格 SVG 审计卡。',
+        instTitle: '下方每一像素均来自 v0.2.0 真实 CLI 运行实测。',
+        instSub: '由编译后的 mcptape v0.2.0 运行 mcptape mux（开启 Token 瘦身、响应溢写与参数防火墙）直接截获生成。',
         cmpTitle: '补齐通用代理与检查器缺失的最后一公里。',
-        cmpSub: '无需部署沉重企业级网关，个人开发者与 CI 流水线即可拥有硬件级 MCP 可观测性与防投毒能力。',
+        cmpSub: '无需部署沉重企业级网关，个人开发者与 CI 流水线即可拥有硬件级 MCP 可观测性、压缩、防火墙与多路复用能力。',
         instlTitle: '10 秒接入你的开发与 CI 工作流。',
         instlSub: '点击任意命令行即可直接复制到剪贴板。',
       }

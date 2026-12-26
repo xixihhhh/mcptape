@@ -1,5 +1,8 @@
 import http from 'node:http';
 import type {
+  ChaosConfig,
+  CompressionStats,
+  DeclarativePolicyConfig,
   FirewallPolicy,
   JsonRpcRequest,
   JsonRpcResponse,
@@ -9,10 +12,13 @@ import type {
   SecurityFinding,
 } from '../types.js';
 import { estimateJsonTokens } from '../core/tokens.js';
-import { evaluateToolFirewall, scanToolSecurity } from '../core/security.js';
+import { scanToolSecurity } from '../core/security.js';
 import { diffServerAgainstLock, readLockfile } from '../core/lockfile.js';
 import { parseSseJsonRpcResponses } from '../core/probe.js';
 import { TapeWriter } from '../core/tape.js';
+import { compressToolsList, spillOversizedResponse } from '../core/compress.js';
+import { PolicyEngine, loadPolicyFile, POLICY_TOOL_BLOCK_CODE } from '../core/policy.js';
+import { CHAOS_ERROR_CODE, createChaosEngine } from '../core/chaos.js';
 
 export interface HttpProxyOptions {
   target: string;
@@ -25,6 +31,12 @@ export interface HttpProxyOptions {
   lockPath?: string;
   lockMode?: LockEnforcementMode;
   policy: FirewallPolicy;
+  policyPath?: string;
+  declarativePolicy?: DeclarativePolicyConfig;
+  compressTools?: boolean;
+  maxResponseTokens?: number;
+  spillDir?: string;
+  chaos?: ChaosConfig;
   quiet?: boolean;
 }
 
@@ -56,6 +68,14 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
   const lockMode: LockEnforcementMode = opts.lockMode ?? 'block';
   const knownTools = new Map<string, McpToolDefinition>();
   const quarantinedTools = new Set<string>();
+  const declarativePolicy = opts.policyPath
+    ? loadPolicyFile(opts.policyPath)
+    : opts.declarativePolicy;
+  const policyEngine = new PolicyEngine({
+    policy: declarativePolicy,
+    cliFirewall: opts.policy,
+  });
+  const chaosEngine = createChaosEngine(opts.chaos);
 
   const writer = new TapeWriter({
     filePath: opts.outPath,
@@ -106,17 +126,23 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
         : undefined;
     const estReqTokens = parsedReq ? estimateJsonTokens(parsedReq) : 0;
 
-    // Firewall / Quarantine check
+    // Firewall / Argument Firewall / Rate Limit / Quarantine check
     if (parsedReq?.method === 'tools/call' && toolName) {
       let blockReason: string | undefined;
-      let errCode = -32090;
+      let errCode = POLICY_TOOL_BLOCK_CODE;
       if (quarantinedTools.has(toolName)) {
         blockReason = `Tool "${toolName}" is quarantined due to Anti-Rug-Pull lock violation`;
         errCode = -32091;
       } else {
-        const decision = evaluateToolFirewall(toolName, opts.policy, knownTools.get(toolName));
+        const decision = policyEngine.evaluateToolCall({
+          serverName,
+          toolName,
+          args: paramsObj?.arguments,
+          knownTool: knownTools.get(toolName),
+        });
         if (!decision.allowed) {
           blockReason = decision.reason ?? `Tool "${toolName}" blocked by policy firewall`;
+          errCode = decision.code ?? POLICY_TOOL_BLOCK_CODE;
         }
       }
 
@@ -147,6 +173,44 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
         });
         res.end(body);
         return;
+      }
+
+      // Optional Chaos injection
+      const chaosDecision = chaosEngine?.nextDecision();
+      if (chaosDecision?.active) {
+        await chaosEngine!.applyDelay(chaosDecision);
+        if (chaosDecision.injectError) {
+          const errResp: JsonRpcResponse = {
+            jsonrpc: '2.0',
+            id: parsedReq.id ?? null,
+            error: {
+              code: chaosDecision.errorCode ?? CHAOS_ERROR_CODE,
+              message: chaosDecision.errorMessage ?? '[mcptape chaos] Simulated transient error',
+            },
+          };
+          const out = JSON.stringify(errResp);
+          writer.append({
+            kind: 'rpc_response',
+            direction: 'proxy->client',
+            id: parsedReq.id,
+            method: parsedReq.method,
+            toolName,
+            latencyMs: Date.now() - startedAt,
+            reqBytes: reqBodyBuf.length,
+            resBytes: Buffer.byteLength(out, 'utf8'),
+            estReqTokens,
+            estResTokens: estimateJsonTokens(errResp),
+            isError: true,
+            chaosInjected: chaosDecision.info,
+            payload: errResp,
+          });
+          res.writeHead(200, {
+            'content-type': 'application/json',
+            'content-length': Buffer.byteLength(out),
+          });
+          res.end(out);
+          return;
+        }
       }
     }
 
@@ -199,9 +263,10 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
         }
       }
 
-      // Inspect tools/list responses for security & contract lock
+      let outBodyText = upstreamText;
+      // Inspect tools/list responses for security, contract lock, and compression
       for (const rpcRes of rpcResponses) {
-        const estResTokens = estimateJsonTokens(rpcRes);
+        let estResTokens = estimateJsonTokens(rpcRes);
         const resultObj =
           rpcRes.result && typeof rpcRes.result === 'object'
             ? (rpcRes.result as Record<string, unknown>)
@@ -261,34 +326,111 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
             }
           }
 
+          let outRpcRes = rpcRes;
+          let compressionStats: CompressionStats | undefined;
+          if (opts.compressTools && !upstreamContentType.includes('text/event-stream') && tools.length > 0) {
+            const comp = compressToolsList(tools);
+            outRpcRes = { ...rpcRes, result: { ...resultObj, tools: comp.tools } };
+            outBodyText = JSON.stringify(outRpcRes);
+            estResTokens = estimateJsonTokens(outRpcRes);
+            compressionStats = comp.stats;
+          }
+
           writer.append({
             kind: 'rpc_response',
             direction: 'server->client',
-            id: rpcRes.id,
+            id: outRpcRes.id,
             method: 'tools/list',
             latencyMs,
             reqBytes: reqBodyBuf.length,
-            resBytes: Buffer.byteLength(upstreamText, 'utf8'),
+            resBytes: Buffer.byteLength(outBodyText, 'utf8'),
             estReqTokens,
             estResTokens,
+            tokensSaved: compressionStats?.tokensSaved,
+            compression: compressionStats,
             isError,
             securityFindings: findings.length > 0 ? findings : undefined,
-            payload: rpcRes,
+            payload: outRpcRes,
           });
         } else {
+          const rawBytes = Buffer.byteLength(upstreamText, 'utf8');
+          if (parsedReq?.method === 'tools/call' && toolName) {
+            const sizeCheck = policyEngine.evaluateResponseSize({
+              serverName,
+              toolName,
+              responseBytes: rawBytes,
+            });
+            if (!sizeCheck.allowed) {
+              const errResp: JsonRpcResponse = {
+                jsonrpc: '2.0',
+                id: rpcRes.id,
+                error: { code: sizeCheck.code ?? -32095, message: `[mcptape] ${sizeCheck.reason}` },
+              };
+              const out = JSON.stringify(errResp);
+              writer.append({
+                kind: 'policy_block',
+                direction: 'proxy->client',
+                id: rpcRes.id,
+                method: 'tools/call',
+                toolName,
+                latencyMs,
+                reqBytes: reqBodyBuf.length,
+                resBytes: rawBytes,
+                estReqTokens,
+                estResTokens,
+                isError: true,
+                blocked: true,
+                blockReason: sizeCheck.reason,
+                payload: { response: errResp },
+              });
+              res.writeHead(200, {
+                'content-type': 'application/json',
+                'content-length': Buffer.byteLength(out),
+              });
+              res.end(out);
+              return;
+            }
+          }
+
+          let outRpcRes = rpcRes;
+          let compressionStats: CompressionStats | undefined;
+          if (
+            parsedReq?.method === 'tools/call' &&
+            opts.maxResponseTokens &&
+            opts.maxResponseTokens > 0 &&
+            !upstreamContentType.includes('text/event-stream') &&
+            !rpcRes.error
+          ) {
+            const spilled = spillOversizedResponse({
+              response: rpcRes,
+              maxTokens: opts.maxResponseTokens,
+              tapeId: writer.tapeId,
+              seq: writer.peekNextSeq(),
+              spillDir: opts.spillDir,
+            });
+            if (spilled.spilled) {
+              outRpcRes = spilled.response;
+              outBodyText = JSON.stringify(outRpcRes);
+              estResTokens = spilled.afterTokens;
+              compressionStats = spilled.stats;
+            }
+          }
+
           writer.append({
             kind: 'rpc_response',
             direction: 'server->client',
-            id: rpcRes.id,
+            id: outRpcRes.id,
             method: parsedReq?.method,
             toolName,
             latencyMs,
             reqBytes: reqBodyBuf.length,
-            resBytes: Buffer.byteLength(upstreamText, 'utf8'),
+            resBytes: Buffer.byteLength(outBodyText, 'utf8'),
             estReqTokens,
             estResTokens,
+            tokensSaved: compressionStats?.tokensSaved,
+            compression: compressionStats,
             isError,
-            payload: rpcRes,
+            payload: outRpcRes,
           });
         }
       }
@@ -301,10 +443,10 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
         }
         outHeaders[key] = val;
       });
-      outHeaders['content-length'] = String(Buffer.byteLength(upstreamText, 'utf8'));
+      outHeaders['content-length'] = String(Buffer.byteLength(outBodyText, 'utf8'));
 
       res.writeHead(upstreamRes.status, outHeaders);
-      res.end(upstreamText);
+      res.end(outBodyText);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       writer.append({

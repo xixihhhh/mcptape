@@ -5,15 +5,15 @@
     "url": "https://github.com/xixihhhh/mcptape"
   },
   "metadata": {
-    "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP",
-    "version": "0.1.1"
+    "description": "Token-Diet Proxy, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
+    "version": "0.2.0"
   },
   "plugins": [
     {
       "name": "mcptape",
       "source": "./",
-      "description": "Audit MCP static token tax, block Tool-Poisoning Rug-Pulls with SHA-256 contract locks, record/redact stdio & HTTP MCP sessions, and run deterministic offline CI VCR tests.",
-      "version": "0.1.1",
+      "description": "Audit MCP static token tax with SARIF 2.1.0 output, trim schemas & spill huge payloads, enforce declarative YAML argument firewalls, multiplex stdio MCP servers, inject chaos, and run deterministic offline CI VCR tests.",
+      "version": "0.2.0",
       "skills": ["./skills/mcptape"]
     }
   ]

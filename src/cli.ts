@@ -4,36 +4,41 @@ import { startHttpProxyServer } from './commands/proxy.js';
 import { runDiffCommand, runLockCommand } from './commands/lock.js';
 import { runReplayCommand, runVerifyCommand } from './commands/replay.js';
 import { runInjectCommand, runRestoreCommand } from './commands/inject.js';
+import { runPolicyInitCommand, runPolicyTestCommand } from './commands/policy.js';
+import { runMuxCommand } from './commands/mux.js';
 import { startUiServer } from './commands/ui.js';
-import type { LockEnforcementMode } from './types.js';
+import { parseChaosDelayRange, parseChaosErrorRate } from './core/chaos.js';
+import type { ChaosConfig, LockEnforcementMode } from './types.js';
 import { ansi } from './utils/ansi.js';
-
-const VERSION = '0.1.1';
+import { MCPTAPE_VERSION } from './version.js';
 
 function printHelp(): void {
   process.stdout.write(`
-${ansi.bold(ansi.cyan('mcptape'))} ${ansi.dim(`v${VERSION}`)} — Charles Proxy + Token Flamegraph + Anti-Rug-Pull Lock + CI VCR for MCP
+${ansi.bold(ansi.cyan('mcptape'))} ${ansi.dim(`v${MCPTAPE_VERSION}`)} — Token-Diet Proxy, Policy Firewall, Multi-Server Mux, Anti-Rug-Pull Lock & CI VCR for MCP
 
 ${ansi.bold('USAGE')}
   mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
 
 ${ansi.bold('COMMANDS')}
-  ${ansi.cyan('audit')}                       Measure static MCP token tax & scan for Tool Poisoning / Rug-Pulls
-  ${ansi.cyan('wrap')} -- <cmd> [args...]     Transparent stdio MITM proxy + recorder + firewall + contract lock
-  ${ansi.cyan('proxy')} --target <url>        Streamable HTTP / SSE MCP MITM proxy + recorder + firewall
+  ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif
+  ${ansi.cyan('wrap')} -- <cmd> [args...]     Transparent stdio MITM proxy + Token-Diet compression + policy + chaos + lock
+  ${ansi.cyan('mux')} --config <mcp.json>     Multiplex multiple stdio MCP servers behind ONE unified stdio MCP server
+  ${ansi.cyan('policy')} <init|test>          Generate or test declarative mcptape.policy.yaml/.json firewall rules
+  ${ansi.cyan('proxy')} --target <url>        Streamable HTTP / SSE MCP MITM proxy + policy + compression + chaos
   ${ansi.cyan('lock')} [options]              Generate SHA-256 contract lockfile (mcptape.lock.json)
   ${ansi.cyan('diff')} [options]              Detect schema drift / Rug-Pulls against a lockfile
-  ${ansi.cyan('replay')} <tape.jsonl>         Deterministic offline CI VCR stdio MCP server
+  ${ansi.cyan('replay')} <tape.jsonl>         Deterministic offline CI VCR stdio MCP server (supports --chaos-*)
   ${ansi.cyan('verify')} <tape> -- <cmd>      Replay recorded calls against live server & check CI regressions
-  ${ansi.cyan('ui')} [tape-dir-or-file]       Launch local zero-CDN DevTools Inspector (http://127.0.0.1:7777)
+  ${ansi.cyan('ui')} [tape-dir-or-file]       Launch local zero-CDN Live-SSE DevTools Oscilloscope (http://127.0.0.1:7777)
   ${ansi.cyan('inject')} <config.json>        Safely wrap servers in .mcp.json (--dry-run default, --apply to write)
   ${ansi.cyan('restore')} <config.json>       Restore .mcp.json from backup or unwrap mcptape entries
 
 ${ansi.bold('QUICK START')}
-  $ mcptape audit --demo --svg token-tax-card.svg
-  $ mcptape lock --out mcptape.lock.json -- node examples/demo-mcp-server.mjs
-  $ mcptape wrap --lock mcptape.lock.json --read-only -- node examples/demo-mcp-server.mjs
-  $ mcptape replay session.mcptape.jsonl --strict
+  $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif
+  $ mcptape policy init && mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args '{"command":"rm -rf /"}'
+  $ mcptape wrap --compress-tools --max-response-tokens 600 --policy mcptape.policy.yaml -- node examples/demo-mcp-server.mjs
+  $ mcptape mux --config examples/demo-mcp.json --compress-tools
+  $ mcptape replay session.mcptape.jsonl --strict --chaos-delay-ms 40-120 --chaos-error-rate 0.2 --chaos-seed 42
   $ mcptape ui ~/.mcptape/tapes
 
 `);
@@ -50,6 +55,7 @@ const VALUE_FLAGS = new Set([
   '--config',
   '-c',
   '--svg',
+  '--sarif',
   '--timeout',
   '--context-window',
   '--budget',
@@ -58,9 +64,20 @@ const VALUE_FLAGS = new Set([
   '--name',
   '--lock',
   '--lock-mode',
+  '--policy',
+  '--server',
+  '--tool',
+  '--args',
+  '--calls',
+  '--response-bytes',
   '--deny',
   '--allow',
   '--tape-dir',
+  '--max-response-tokens',
+  '--spill-dir',
+  '--chaos-delay-ms',
+  '--chaos-error-rate',
+  '--chaos-seed',
   '--target',
   '--port',
   '-p',
@@ -148,6 +165,25 @@ function parseIntFlag(parsed: ParsedCliArgs, name: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function parseChaosFlags(parsed: ParsedCliArgs): ChaosConfig | undefined {
+  const delayRaw = getFlag(parsed, '--chaos-delay-ms');
+  const errRaw = getFlag(parsed, '--chaos-error-rate');
+  const seed = parseIntFlag(parsed, '--chaos-seed');
+
+  if (delayRaw === undefined && errRaw === undefined) {
+    return undefined;
+  }
+
+  const range = delayRaw !== undefined ? parseChaosDelayRange(delayRaw) : undefined;
+  const errorRate = errRaw !== undefined ? parseChaosErrorRate(errRaw) : undefined;
+
+  return {
+    ...(range ? { minDelayMs: range.minDelayMs, maxDelayMs: range.maxDelayMs } : {}),
+    ...(errorRate !== undefined ? { errorRate } : {}),
+    ...(seed !== undefined ? { seed } : {}),
+  };
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (argv.length === 0 || argv[0] === '-h' || argv[0] === '--help' || argv[0] === 'help') {
@@ -155,7 +191,7 @@ async function main(): Promise<void> {
     process.exit(0);
   }
   if (argv[0] === '-v' || argv[0] === '--version') {
-    process.stdout.write(`${VERSION}\n`);
+    process.stdout.write(`${MCPTAPE_VERSION}\n`);
     process.exit(0);
   }
 
@@ -177,11 +213,51 @@ async function main(): Promise<void> {
           timeoutMs: parseIntFlag(parsed, '--timeout'),
           contextWindow: parseIntFlag(parsed, '--context-window'),
           svgPath: getFlag(parsed, '--svg'),
+          sarifPath: getFlag(parsed, '--sarif'),
           json: hasBool(parsed, '--json'),
           strict: hasBool(parsed, '--strict'),
           budget: parseIntFlag(parsed, '--budget'),
         });
         process.exit(code);
+      }
+
+      case 'policy': {
+        const sub = parsed.positionals[0];
+        if (sub === 'init') {
+          const code = runPolicyInitCommand({
+            outPath: getFlag(parsed, '--out', '-o') ?? parsed.positionals[1],
+            force: hasBool(parsed, '--force', '-f'),
+            json: hasBool(parsed, '--json'),
+          });
+          process.exit(code);
+        }
+        if (sub === 'test') {
+          const policyPath = getFlag(parsed, '--policy', '--config', '-c') ?? parsed.positionals[1] ?? 'mcptape.policy.yaml';
+          const serverName = getFlag(parsed, '--server') ?? 'default';
+          const toolName = getFlag(parsed, '--tool');
+          if (!toolName) {
+            process.stderr.write(
+              ansi.red(
+                'Usage: mcptape policy test --policy <file> --server <name> --tool <tool> [--args \'<json>\'] [--calls <N>]\n'
+              )
+            );
+            process.exit(2);
+          }
+          const code = runPolicyTestCommand({
+            policyPath,
+            serverName,
+            toolName,
+            argsJson: getFlag(parsed, '--args'),
+            calls: parseIntFlag(parsed, '--calls'),
+            responseBytes: parseIntFlag(parsed, '--response-bytes'),
+            json: hasBool(parsed, '--json'),
+          });
+          process.exit(code);
+        }
+        process.stderr.write(
+          ansi.red('Usage: mcptape policy <init|test> [options]\n')
+        );
+        process.exit(2);
       }
 
       case 'wrap': {
@@ -206,11 +282,54 @@ async function main(): Promise<void> {
           redact: !hasBool(parsed, '--no-redact'),
           lockPath: getFlag(parsed, '--lock'),
           lockMode,
+          policyPath: getFlag(parsed, '--policy'),
           policy: {
             readOnly: hasBool(parsed, '--read-only'),
             allow: getFlagList(parsed, '--allow'),
             deny: getFlagList(parsed, '--deny'),
           },
+          compressTools: hasBool(parsed, '--compress-tools'),
+          maxResponseTokens: parseIntFlag(parsed, '--max-response-tokens'),
+          spillDir: getFlag(parsed, '--spill-dir'),
+          chaos: parseChaosFlags(parsed),
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+        process.exit(code);
+      }
+
+      case 'mux': {
+        const configPaths = getFlagList(parsed, '--config', '-c');
+        if (configPaths.length === 0 && parsed.positionals[0]) {
+          configPaths.push(parsed.positionals[0]);
+        }
+        if (configPaths.length === 0) {
+          process.stderr.write(
+            ansi.red('Usage: mcptape mux --config <mcp.json> [options]\n')
+          );
+          process.exit(2);
+        }
+        const lockModeRaw = getFlag(parsed, '--lock-mode');
+        const lockMode: LockEnforcementMode =
+          lockModeRaw === 'strip' || lockModeRaw === 'warn' ? lockModeRaw : 'block';
+        const code = await runMuxCommand({
+          configPaths,
+          serverName: getFlag(parsed, '--name'),
+          outPath: getFlag(parsed, '--out', '-o'),
+          tapeDir: getFlag(parsed, '--tape-dir'),
+          redact: !hasBool(parsed, '--no-redact'),
+          lockPath: getFlag(parsed, '--lock'),
+          lockMode,
+          policyPath: getFlag(parsed, '--policy'),
+          policy: {
+            readOnly: hasBool(parsed, '--read-only'),
+            allow: getFlagList(parsed, '--allow'),
+            deny: getFlagList(parsed, '--deny'),
+          },
+          compressTools: hasBool(parsed, '--compress-tools'),
+          maxResponseTokens: parseIntFlag(parsed, '--max-response-tokens'),
+          spillDir: getFlag(parsed, '--spill-dir'),
+          chaos: parseChaosFlags(parsed),
+          timeoutMs: parseIntFlag(parsed, '--timeout'),
           quiet: hasBool(parsed, '--quiet', '-q'),
         });
         process.exit(code);
@@ -237,11 +356,16 @@ async function main(): Promise<void> {
           redact: !hasBool(parsed, '--no-redact'),
           lockPath: getFlag(parsed, '--lock'),
           lockMode,
+          policyPath: getFlag(parsed, '--policy'),
           policy: {
             readOnly: hasBool(parsed, '--read-only'),
             allow: getFlagList(parsed, '--allow'),
             deny: getFlagList(parsed, '--deny'),
           },
+          compressTools: hasBool(parsed, '--compress-tools'),
+          maxResponseTokens: parseIntFlag(parsed, '--max-response-tokens'),
+          spillDir: getFlag(parsed, '--spill-dir'),
+          chaos: parseChaosFlags(parsed),
           quiet: hasBool(parsed, '--quiet', '-q'),
         });
 
@@ -300,6 +424,7 @@ async function main(): Promise<void> {
           matchMode: matchRaw === 'exact' ? 'exact' : 'normalized',
           delayMs: parseIntFlag(parsed, '--delay'),
           realtime: hasBool(parsed, '--realtime'),
+          chaos: parseChaosFlags(parsed),
           quiet: hasBool(parsed, '--quiet', '-q'),
         });
         process.exit(code);

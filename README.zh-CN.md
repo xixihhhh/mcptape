@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/social-preview.png" alt="mcptape — MCP 生态的 Charles Proxy + Token 火焰图 + 防 Rug-Pull 契约锁 + CI 离线 VCR 回放" width="100%" />
+  <img src="docs/assets/social-preview.png" alt="mcptape — MCP 生态的 Token 瘦身代理、参数防火墙、多服务复用器、混沌引擎与实时 SSE DevTools" width="100%" />
 </p>
 
 <p align="center">
@@ -18,31 +18,26 @@
 
 # `mcptape`
 
-> **MCP（Model Context Protocol）生态的 Charles Proxy + Token 火焰图 + 防 Rug-Pull 契约锁 + 离线 CI VCR 回放工具。**
+> **MCP（Model Context Protocol）生态的 Token 主动瘦身代理、声明式参数防火墙、多服务复用器（Mux）、混沌测试引擎、防 Rug-Pull 契约锁与实时 SSE 示波器面板。**
 
-现代 Coding Agent（Claude Code、Cursor、Codex、Windsurf、VS Code）普遍接入了大量 stdio 与 Streamable HTTP MCP Server，但开发者几乎处于盲飞状态：
+现代 Coding Agent（Claude Code、Cursor、Codex、Windsurf、VS Code）普遍接入了大量 stdio 与 Streamable HTTP MCP Server，但开发者长期面临三大黑盒痛点：
 
-1. **隐形上下文税（Static Context Tax）：** 在敲下第一句 Prompt 之前，根本不知道各 MCP Server 的 `tools/list` 已经白白吃掉了多少 Token，也不知道哪次 `tools/call` 静默返回了 30k Token 的巨型 JSON。
-2. **stdio 黑盒与工具投毒（Tool Poisoning / Rug-Pull）：** 静默报错、被吞掉的 `stderr`、未锁版本的 `npx -y` 供应链风险，以及工具描述中暗藏的提示词注入（`<IMPORTANT>`、零宽不可见 Unicode `U+200B`、窃取 `.env` / `~/.ssh/id_rsa`）。
-3. **CI 测试昂贵且不稳定：** 在 CI 中测试 MCP Server 或 Agent 工作流往往要打真实外部 API，既烧费用又难以稳定复现。
+1. **隐形上下文税与响应膨胀：** 在敲下第一句 Prompt 之前，各 MCP Server 的 `tools/list` 就已吃掉大量上下文；一次 `tools/call` 更可能静默吐出 30k Token 的巨型日志。
+2. **工具投毒（Rug-Pull）与危险参数失控：** 工具描述暗藏提示词注入（`<IMPORTANT>`、零宽 Unicode `U+200B`、窃取 `.env` / `~/.ssh/id_rsa`），或 Agent 误传入 `rm -rf`、`curl | sh`、`DROP TABLE` 等高危参数。
+3. **多服务割裂与 CI 回归困难：** 同时编排多个 stdio MCP Server、压测 Agent 重试韧性，以及在 CI 中零外部 API 费用稳定复现回归测试。
 
-**`mcptape`** 用**零原生插件（无 `node-gyp` / 无 SQLite 原生编译）**、**零运行时依赖**的纯 TypeScript 架构一次解决三大痛点 —— 在 macOS / Linux / Windows 及 Node 20/22/24 上秒级 `npx` 运行。
+**`mcptape` v0.2.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 跨 macOS / Linux / Windows 及 Node 20/22/24 开箱即用。
 
 ---
 
 ## ⚡ 10 秒快速体验
 
-一键自动发现本机 Claude Code、Cursor、Codex、Windsurf、VS Code 的所有 MCP 配置并体检，或直接运行内置 4 服务真实演示套件：
-
 ```bash
-# 自动发现本机所有客户端 MCP 配置并生成 Token 税与安全体检报告
+# 自动发现本机 Claude Code / Cursor / Codex / Windsurf / VS Code 的 MCP 配置并审计
 npx mcptape audit
 
-# 导出可分享的深色主题 MCP Token 税 & 安全评级 SVG 卡片
-npx mcptape audit --svg token-tax-card.svg
-
-# 运行内置 4-Server 演示（含 2,289 tok 膨胀 Schema、Rug-Pull 投毒、Shell 执行风险）
-npx mcptape audit --demo --svg docs/assets/token-tax-card.svg
+# 运行内置 4-Server 演示并同时导出深色 SVG 审计卡 + GitHub Code Scanning SARIF 2.1.0
+npx mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### 真实生成的 Token 税与安全审计卡片（`mcptape audit --demo --svg`）
@@ -53,78 +48,83 @@ npx mcptape audit --demo --svg docs/assets/token-tax-card.svg
 
 ---
 
-## 🔍 本地 DevTools 调试器（`mcptape ui`）
+## 🔍 实时 SSE 示波器 DevTools（`mcptape ui`）
 
-在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 离线可用的深色/浅色 DevTools 面板，可视化查看 **JSON-RPC 瀑布流**、**静态 Schema 税 vs 运行时负载 Token 火焰图**、**安全与 Rug-Pull 告警**、**Schema Diff 对比**，并支持**一键导出脱敏 Cassette 磁带**。
+在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 本地离线面板：支持 **`/api/events` SSE 实时推送**、**实时搜索与多维筛选栏**（关键词 / 服务 / 方法 / 状态 / 最小 Token）、**Token 节省 KPI 指标卡**、**静态 vs 运行时火焰图**、**Rug-Pull 与防火墙拦截详情**以及**左右并排磁带对比（Side-by-Side Tape Diff）**。
 
 ```bash
 npx mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
-  <img src="docs/assets/devtools-ui.png" alt="mcptape 本地 DevTools 调试界面截图" width="100%" />
+  <img src="docs/assets/devtools-ui.png" alt="mcptape v0.2.0 实时 SSE 本地 DevTools 示波器界面" width="100%" />
 </p>
 
 ---
 
-## ✨ 核心功能一览
+## ✨ v0.2.0 核心能力全景
 
 | 核心能力 | 命令 | 说明 |
 | --- | --- | --- |
-| **Token 税与工具投毒审计** | `mcptape audit` | 自动发现 Claude Code / Cursor / Codex / Windsurf / VS Code 配置，执行只读 `initialize` + `tools/list` 探测，量化静态 Token 消耗及 200k 窗口占比，扫描提示词注入、隐形 Unicode、凭据窃取、影子参数、宽泛 Shell 执行、未锁版本 `npx -y`、单工具 >1,500 Token 膨胀，支持 `--svg`、`--json`、`--offline`、`--strict`、`--budget`。 |
-| **透明 stdio MITM 代理与录制** | `mcptape wrap -- <cmd>` | 无侵入包裹任意 stdio MCP Server（严格保证 `stdout` 零代理日志污染），自动适配 NDJSON 与 `Content-Length` 帧协议，优雅透传 `SIGINT`/`SIGTERM`/EOF 杜绝孤儿进程；落盘前自动脱敏 AWS/GitHub/OpenAI/Anthropic/JWT/Bearer/PEM 私钥，支持 `--read-only`/`--allow`/`--deny` 防火墙策略。 |
-| **Streamable HTTP / SSE 代理** | `mcptape proxy --target <url>` | 代理远程 Streamable HTTP 与 `text/event-stream` MCP 服务，具备同等防火墙、脱敏、契约锁与磁带录制能力。 |
-| **防 Rug-Pull 契约锁与 Diff** | `mcptape lock` / `mcptape diff` | 对每个工具的 `{name, description, inputSchema}` 计算规范 SHA-256 并生成 `mcptape.lock.json`。运行时发现工具被悄悄篡改或恶意新增即以 `-32091` 拦截（或 `--lock-mode strip` 剥离），CI 漂移检测直接返回非零退出码。 |
-| **离线 CI VCR 回放服务器** | `mcptape replay <tape>` | 启动真实的离线 stdio MCP Server，基于脱敏 `.mcptape.jsonl` 磁带确定性回放 `initialize`、`tools/list` 与 `tools/call`（支持精确/归一化参数哈希匹配与 `--strict` 严格模式）。 |
-| **CI 回归验证器** | `mcptape verify <tape> -- <cmd>` | 将录制好的工具调用回放至真实 MCP Server，自动检测 Schema 漂移、新增报错、Token 响应膨胀（`--max-token-growth`）与延迟劣化（`--max-latency-ms`）。 |
-| **安全配置注入与恢复** | `mcptape inject` / `restore` | 自动为 `.mcp.json` 中的 MCP 服务套壳 `mcptape wrap`（默认 `--dry-run` 演习，`--apply` 写入前自动生成 `.mcptape.bak` 备份，`restore` 一键无损还原）。 |
+| **Token 税、投毒扫描与 SARIF 2.1.0 导出** | `mcptape audit` | 自动发现 5 大客户端 MCP 配置，量化静态上下文消耗与 200k 窗口占比，扫描提示词注入 / 隐形 Unicode / 凭据窃取 / 影子参数 / 宽泛 Shell / 未锁版本 `npx -y` / Schema 膨胀，支持 `--svg`、`--sarif`、`--json`、`--strict`、`--budget`。 |
+| **主动 Token 瘦身与大响应落盘（Spill）** | `mcptape wrap --compress-tools --max-response-tokens <N>` | 安全裁剪 `tools/list` 中的冗余 Schema 噪音（`examples`、`$comment`、`$schema`、>180 字符冗长描述），完整保留全部参数名、类型、枚举与 `required` 数组；超大响应自动溢写至 `~/.mcptape/spill/<tape>-<seq>.txt`，返回精简预览、文件路径与精确 `tokensSaved`。 |
+| **声明式策略与参数防火墙引擎** | `mcptape policy init` / `test` & `--policy` | 零依赖解析 `mcptape.policy.yaml` / `.json`，支持按 Server 与 Tool 细粒度配置 `allow`、`deny`、`readOnly`、滑动窗口限流 `maxCallsPerMinute`（`-32094`）、响应体上限 `maxResponseBytes`（`-32095`），以及正则 `denyArgPatterns` 实时拦截 `rm -rf`、`curl.*\|.*sh`、`.env`、`id_rsa`、`DROP TABLE`（`-32093`）。 |
+| **多服务 MCP 复用器（Multiplexer）** | `mcptape mux --config <mcp.json>` | 将多个 stdio MCP Server 汇聚为**单个统一 stdio MCP Server**，采用确定性 `<server>__<tool>` 命名空间，聚合 `tools/list`、透明路由 `tools/call`，统一享受压缩、契约锁、策略防火墙、混沌注入与磁带录制，EOF/SIGTERM 时优雅关闭所有子进程。 |
+| **混沌与韧性测试代理** | `--chaos-delay-ms <min-max>` `--chaos-error-rate <0..1>` `--chaos-seed <N>` | 在 `wrap`、`mux`、`proxy` 与 `replay` 中注入可复现（支持随机种子）的延迟尖刺与瞬态 JSON-RPC 错误（`-32096`），实战验证 Agent 的重试与降级策略。 |
+| **防 Rug-Pull SHA-256 契约锁** | `mcptape lock` / `mcptape diff` | 在压缩前对原始 `{name, description, inputSchema}` 计算规范 SHA-256，运行时遇静默篡改立即以 `-32091` 拦截（或 `--lock-mode strip` 剥离），CI 漂移检测自动返回非零退出码。 |
+| **离线 CI VCR 回放与回归验证** | `mcptape replay` / `mcptape verify` | 基于脱敏 `.mcptape.jsonl` 磁带启动离线确定性 stdio MCP Server（支持 `--strict` 与 `--chaos-*`），并可对真实服务校验 Schema 漂移、Token 膨胀与延迟劣化。 |
+| **可复用 GitHub Composite Action** | `uses: xixihhhh/mcptape@v0.2.0` | 根目录自带 `action.yml`，一行接入 GitHub Actions，支持 `audit`（联动 Code Scanning SARIF 上传）、`diff`、`verify` 三种门禁模式。 |
 
 ---
 
-## 🆚 竞品能力对比
-
-| 维度 | **`mcptape`** | MCP Inspector | `mcp-proxy` | 企业级网关 |
-| --- | :---: | :---: | :---: | :---: |
-| 多客户端自动发现 + Token 税排行榜 + SVG 分享卡 | ✅ | ❌ | ❌ | ❌ |
-| 透明 stdio MITM 代理（`stdout` 零污染） | ✅ | ❌ | ⚠️ 基础 | ❌ |
-| Streamable HTTP & SSE 代理 | ✅ | ✅ | ✅ | ✅ |
-| 工具投毒 / 隐形 Unicode / 窃密扫描 | ✅ | ❌ | ❌ | ⚠️ 付费/SaaS |
-| SHA-256 防 Rug-Pull 运行时契约锁 | ✅ | ❌ | ❌ | ⚠️ 仅云端 |
-| 自动密钥脱敏 + `--read-only` 策略防火墙 | ✅ | ❌ | ❌ | ✅ |
-| 离线确定性 CI VCR 回放（`replay` + `verify`） | ✅ | ❌ | ❌ | ❌ |
-| 零原生依赖 / 零数据库 / 100% 本地离线 DevTools | ✅ | ✅ | ✅ | ❌ |
-
----
-
-## 🛡️ 防 Rug-Pull 契约锁与 CI 回归实战
+## 🚀 常用组合实战
 
 ```bash
-# 1. 为干净版本的 MCP Server 生成 SHA-256 契约锁文件
-npx mcptape lock --out mcptape.lock.json -- node examples/demo-mcp-server.mjs --profile slack
+# 1. 初始化声明式参数防火墙并演练拦截高危命令（返回 -32093）
+npx mcptape policy init
+npx mcptape policy test \
+  --policy mcptape.policy.yaml \
+  --server workspace-shell \
+  --tool run_command \
+  --args '{"command":"rm -rf /"}'
 
-# 2. 开启契约锁 + 只读防火墙 + 自动密钥脱敏录制会话
-npx mcptape wrap \
-  --lock mcptape.lock.json \
-  --lock-mode block \
-  --read-only \
-  --out session.mcptape.jsonl \
-  -- node examples/demo-mcp-server.mjs --profile slack
+# 2. 一键聚合多台 MCP Server + Schema 瘦身 + 超大响应落盘 + 策略防火墙
+npx mcptape mux \
+  --config examples/demo-mcp.json \
+  --policy mcptape.policy.yaml \
+  --compress-tools \
+  --max-response-tokens 400
 
-# 3. 检测上游是否发生静默投毒 / Schema 漂移（有漂移自动退出码 1）
-npx mcptape diff --lock mcptape.lock.json -- node examples/demo-mcp-server.mjs --profile slack --poison
+# 3. 带确定性随机种子的混沌测试（验证 Agent 遇到 503/429/延迟尖刺时的重试逻辑）
+npx mcptape replay session.mcptape.jsonl \
+  --chaos-delay-ms 50-200 \
+  --chaos-error-rate 0.25 \
+  --chaos-seed 42
+```
 
-# 4. 在 CI 中完全离线回放已录制磁带
-npx mcptape replay session.mcptape.jsonl --strict
+### GitHub Actions 一键集成（含 SARIF 2.1.0 代码安全扫描）
 
-# 5. 对真实 MCP Server 执行回归校验（Schema 漂移或 Token 膨胀 >25% 即失败）
-npx mcptape verify session.mcptape.jsonl --max-token-growth 25 -- node dist/server.js
+```yaml
+- name: MCP Token Budget & Security Gate
+  uses: xixihhhh/mcptape@v0.2.0
+  with:
+    mode: audit
+    config: .mcp.json
+    strict: 'true'
+    budget: '15000'
+    sarif-file: mcptape-security.sarif
+    svg-file: mcptape-card.svg
+
+- name: Upload SARIF to GitHub Code Scanning
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcptape-security.sarif
 ```
 
 ---
 
 ## 🤖 Agent Skill 与插件安装
-
-内置 `skills/mcptape/SKILL.md` 及 Claude Code / Agents 插件市场清单：
 
 ```bash
 # Claude Code 插件市场安装

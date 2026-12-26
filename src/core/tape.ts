@@ -62,6 +62,17 @@ export class TapeWriter {
   private findingCount = 0;
   private staticTokens = 0;
   private runtimeTokens = 0;
+  private tokensSaved = 0;
+  private spillCount = 0;
+  private compressedToolList = false;
+
+  public get tapeId(): string {
+    return path.basename(this.filePath).replace(/\.mcptape\.jsonl$|\.jsonl$/i, '');
+  }
+
+  public peekNextSeq(): number {
+    return this.seq + 1;
+  }
 
   constructor(opts: {
     filePath?: string;
@@ -149,6 +160,17 @@ export class TapeWriter {
         this.runtimeTokens += (record.estReqTokens ?? 0) + (record.estResTokens ?? 0);
       }
     }
+    if (typeof record.tokensSaved === 'number' && record.tokensSaved > 0) {
+      this.tokensSaved += record.tokensSaved;
+    } else if (record.compression && record.compression.tokensSaved > 0) {
+      this.tokensSaved += record.compression.tokensSaved;
+    }
+    if (record.compression?.kind === 'response_spill') {
+      this.spillCount += 1;
+    }
+    if (record.compression?.kind === 'tools_schema') {
+      this.compressedToolList = true;
+    }
 
     if (!this.closed) {
       fs.writeSync(this.fd, `${JSON.stringify(record)}\n`, undefined, 'utf8');
@@ -187,6 +209,9 @@ export class TapeWriter {
           staticTokens: this.staticTokens,
           runtimeTokens: this.runtimeTokens,
           totalTokens: this.staticTokens + this.runtimeTokens,
+          tokensSaved: this.tokensSaved > 0 ? this.tokensSaved : undefined,
+          spillCount: this.spillCount > 0 ? this.spillCount : undefined,
+          compressedToolList: this.compressedToolList || undefined,
           sizeBytes: fs.existsSync(this.filePath) ? fs.statSync(this.filePath).size : 0,
         });
       } catch {
@@ -251,8 +276,13 @@ export interface TapeSummary {
   staticTokens: number;
   runtimeTokens: number;
   totalTokens: number;
+  tokensSaved: number;
+  spillCount: number;
+  compressedToolList: boolean;
+  chaosCount: number;
   p95LatencyMs: number;
   sizeBytes: number;
+  backends: string[];
   tools: McpToolDefinition[];
   findings: SecurityFinding[];
 }
@@ -272,12 +302,18 @@ export function summarizeTape(filePath: string, records?: TapeRecord[]): TapeSum
   let blockedCount = 0;
   let staticTokens = 0;
   let runtimeTokens = 0;
+  let tokensSaved = 0;
+  let spillCount = 0;
+  let compressedToolList = false;
+  let chaosCount = 0;
   const latencies: number[] = [];
   const findings: SecurityFinding[] = [];
+  const backendSet = new Set<string>();
   let tools: McpToolDefinition[] = [];
 
   for (const r of recs) {
     if (r.serverName) serverName = r.serverName;
+    if (r.muxBackend) backendSet.add(r.muxBackend);
     if (r.kind === 'session_start') {
       startedAt = r.timestamp;
       if (r.meta && (r.meta.transport === 'http' || r.meta.transport === 'stdio')) {
@@ -297,6 +333,19 @@ export function summarizeTape(filePath: string, records?: TapeRecord[]): TapeSum
     if (r.isError) errorCount += 1;
     if (typeof r.latencyMs === 'number') latencies.push(r.latencyMs);
     if (r.securityFindings) findings.push(...r.securityFindings);
+    if (r.chaosInjected) chaosCount += 1;
+
+    if (typeof r.tokensSaved === 'number' && r.tokensSaved > 0) {
+      tokensSaved += r.tokensSaved;
+    } else if (r.compression && r.compression.tokensSaved > 0) {
+      tokensSaved += r.compression.tokensSaved;
+    }
+    if (r.compression?.kind === 'response_spill') {
+      spillCount += 1;
+    }
+    if (r.compression?.kind === 'tools_schema') {
+      compressedToolList = true;
+    }
 
     if (r.kind === 'rpc_response') {
       if (r.method === 'tools/list') {
@@ -320,6 +369,7 @@ export function summarizeTape(filePath: string, records?: TapeRecord[]): TapeSum
   latencies.sort((a, b) => a - b);
   const p95Idx = latencies.length > 0 ? Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95)) : 0;
   const p95LatencyMs = latencies.length > 0 ? (latencies[p95Idx] ?? 0) : 0;
+  if (backendSet.size === 0 && serverName) backendSet.add(serverName);
 
   return {
     id,
@@ -336,8 +386,13 @@ export function summarizeTape(filePath: string, records?: TapeRecord[]): TapeSum
     staticTokens,
     runtimeTokens,
     totalTokens: staticTokens + runtimeTokens,
+    tokensSaved,
+    spillCount,
+    compressedToolList,
+    chaosCount,
     p95LatencyMs,
     sizeBytes: fs.existsSync(abs) ? fs.statSync(abs).size : 0,
+    backends: Array.from(backendSet).sort(),
     tools,
     findings,
   };

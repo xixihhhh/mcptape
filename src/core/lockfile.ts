@@ -13,6 +13,7 @@ import type {
 import { canonicalHash, sha256Hex } from '../utils/canonical.js';
 import { estimateToolTokens } from './tokens.js';
 import { scanToolSecurity } from './security.js';
+import { MCPTAPE_VERSION } from '../version.js';
 
 const SEVERITY_RANK: Record<Severity | 'none', number> = {
   none: 0,
@@ -109,7 +110,7 @@ export function buildLockedServerEntry(
   };
 }
 
-export function createLockfile(servers: LockedServerEntry[], version = '0.1.1'): McpTapeLockfile {
+export function createLockfile(servers: LockedServerEntry[], version = MCPTAPE_VERSION): McpTapeLockfile {
   const map: Record<string, LockedServerEntry> = {};
   for (const s of [...servers].sort((a, b) => a.serverName.localeCompare(b.serverName))) {
     map[s.serverName] = s;

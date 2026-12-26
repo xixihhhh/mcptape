@@ -6,6 +6,7 @@ import type {
 } from '../types.js';
 import { JsonRpcFrameParser, serializeJsonRpcFrame } from './framing.js';
 import { spawnMcpChild, terminateChildGracefully } from '../utils/process.js';
+import { MCPTAPE_VERSION } from '../version.js';
 
 export interface ProbeResult {
   status: 'ok' | 'error' | 'timeout';
@@ -21,7 +22,7 @@ export interface ProbeOptions {
   timeoutMs?: number;
 }
 
-const CLIENT_INFO = { name: 'mcptape', version: '0.1.1' };
+const CLIENT_INFO = { name: 'mcptape', version: MCPTAPE_VERSION };
 const PROTOCOL_VERSION = '2025-03-26';
 
 /**

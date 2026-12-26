@@ -1,7 +1,7 @@
 {
   "name": "mcptape",
-  "version": "0.1.1",
-  "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol)",
+  "version": "0.2.0",
+  "description": "Token-Diet Proxy, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP (Model Context Protocol)",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -17,6 +17,12 @@
     "ai-security",
     "tool-poisoning",
     "rug-pull",
+    "token-compression",
+    "multiplexer",
+    "policy-firewall",
+    "chaos-testing",
+    "sarif",
+    "github-action",
     "testing",
     "cli"
   ],

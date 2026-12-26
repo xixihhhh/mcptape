@@ -1,4 +1,5 @@
 export * from './types.js';
+export { MCPTAPE_VERSION } from './version.js';
 export {
   JsonRpcFrameParser,
   serializeJsonRpcFrame,
@@ -18,6 +19,35 @@ export {
   evaluateToolFirewall,
   computeRiskScore,
 } from './core/security.js';
+export {
+  compressJsonSchema,
+  compressToolDefinition,
+  compressToolsList,
+  spillOversizedResponse,
+  getDefaultSpillDir,
+  trimDescriptionText,
+} from './core/compress.js';
+export {
+  parseSimpleYaml,
+  parsePolicyText,
+  loadPolicyFile,
+  PolicyEngine,
+  generateDefaultPolicyYaml,
+  generateDefaultPolicyJson,
+  POLICY_TOOL_BLOCK_CODE,
+  POLICY_ARG_BLOCK_CODE,
+  POLICY_RATE_LIMIT_CODE,
+  POLICY_RESPONSE_BYTES_CODE,
+} from './core/policy.js';
+export {
+  createSeededRng,
+  parseChaosDelayRange,
+  parseChaosErrorRate,
+  ChaosEngine,
+  createChaosEngine,
+  CHAOS_ERROR_CODE,
+} from './core/chaos.js';
+export { renderAuditSarif, type SarifLog } from './core/sarif.js';
 export {
   hashToolContract,
   buildLockedServerEntry,
@@ -42,7 +72,9 @@ export {
 export { probeMcpServer, probeStdioServer, probeHttpServer, parseSseJsonRpcResponses } from './core/probe.js';
 export { renderAuditCardSvg } from './core/svg.js';
 export { runAudit, formatAuditTerminalReport } from './commands/audit.js';
+export { runPolicyInitCommand, runPolicyTestCommand } from './commands/policy.js';
+export { runMuxCommand, formatNamespacedToolName, parseNamespacedToolName } from './commands/mux.js';
 export { loadCassette, runReplayCommand, runVerifyCommand } from './commands/replay.js';
 export { startHttpProxyServer } from './commands/proxy.js';
-export { startUiServer } from './commands/ui.js';
+export { startUiServer, computeSideBySideTapeDiff } from './commands/ui.js';
 export { runInjectCommand, runRestoreCommand } from './commands/inject.js';
