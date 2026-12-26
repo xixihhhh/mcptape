@@ -36,10 +36,10 @@ Audit every MCP server across Claude Code, Cursor, Codex, Windsurf, and VS Code 
 
 ```bash
 # Audit your local MCP setup (auto-discovers Claude Code, Cursor, Codex, Windsurf, VS Code)
-npx mcptape audit
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit
 
 # Generate a shareable dark-theme SVG Token Tax Card + GitHub Code Scanning SARIF 2.1.0
-npx mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### Real Generated Token Tax & Security Card (`mcptape audit --demo --svg`)
@@ -55,7 +55,7 @@ npx mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.s
 Inspect live streaming JSON-RPC traffic over `/api/events` SSE, filter frames by query / server / method / status / min-tokens, monitor **Active Token-Diet Savings**, explore **Static Schema Tax vs. Runtime Payload** flamegraphs, inspect Rug-Pull & Argument Firewall intercepts, and compare sessions with **Side-by-Side Tape Diff** — **100% local & offline, zero external CDN dependencies**.
 
 ```bash
-npx mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -113,7 +113,7 @@ Cut both **static schema overhead** and **oversized runtime payloads** without b
 
 ```bash
 # 1. Trim verbose schema noise on tools/list + spill responses >350 tokens to ~/.mcptape/spill/
-npx mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap \
   --compress-tools \
   --max-response-tokens 350 \
   -- node examples/demo-mcp-server.mjs --profile github --bloat
@@ -129,10 +129,10 @@ npx mcptape wrap \
 
 ```bash
 # Scaffold a production-ready policy file
-npx mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init
 
 # Dry-run verify dangerous arguments, rate limits, or response byte caps
-npx mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
@@ -176,7 +176,7 @@ JSON-RPC intercept error codes:
 Consolidate all your stdio MCP servers behind **one** governed stdio endpoint with deterministic `<server>__<tool>` namespacing:
 
 ```bash
-npx mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
@@ -193,14 +193,14 @@ Stress-test how your agent handles slow tools, rate limits, and 503/504 errors d
 
 ```bash
 # Live proxy with deterministic seeded chaos
-npx mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap \
   --chaos-delay-ms 80-350 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42 \
   -- node examples/demo-mcp-server.mjs --profile github
 
 # Deterministic offline VCR replay with chaos
-npx mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-150 \
   --chaos-error-rate 0.2 \
   --chaos-seed 42

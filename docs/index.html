@@ -149,6 +149,7 @@
       gap: 44px;
       align-items: center;
     }
+    .hero-grid > * { min-width: 0; }
     @media (max-width: 960px) {
       .hero-grid { grid-template-columns: 1fr; }
     }
@@ -213,6 +214,7 @@
       align-items: center;
       gap: 10px;
       padding: 11px 14px;
+      max-width: 100%;
       border-radius: 3px;
       background: var(--surface);
       border: 1px solid var(--hairline-hi);
@@ -220,6 +222,12 @@
       font-size: 12.5px;
       color: var(--ink);
       cursor: pointer;
+    }
+    .cmd-copy .cmd-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
     .cmd-copy:hover { border-color: var(--amber); }
     .cmd-copy .prompt { color: var(--amber); font-weight: 700; }
@@ -589,9 +597,9 @@
           </p>
           <div class="hero-actions">
             <a class="cta-primary" href="https://github.com/xixihhhh/mcptape" data-i18n="ctaGitHub">VIEW ON GITHUB →</a>
-            <div class="cmd-copy" data-copy="npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif">
+            <div class="cmd-copy" data-copy="npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif">
               <span class="prompt">$</span>
-              <span>npx mcptape audit --demo --sarif</span>
+              <span class="cmd-text">npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --sarif</span>
               <span class="copy-state">COPY</span>
             </div>
           </div>
@@ -889,15 +897,15 @@
 
     const INSTALLS = {
       cli: [
-        { cmd: 'npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif' },
-        { cmd: 'npx mcptape wrap --compress-tools --max-response-tokens 400 -- node server.js' },
-        { cmd: 'npx mcptape replay session.mcptape.jsonl --strict --chaos-delay-ms 40-140 --chaos-error-rate 0.2 --chaos-seed 42' },
-        { cmd: 'npx mcptape ui ~/.mcptape/tapes' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap --compress-tools --max-response-tokens 400 -- node server.js' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl --strict --chaos-delay-ms 40-140 --chaos-error-rate 0.2 --chaos-seed 42' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes' },
       ],
       mux: [
-        { cmd: 'npx mcptape policy init' },
-        { cmd: 'npx mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args \'{"command":"rm -rf /"}\'' },
-        { cmd: 'npx mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args \'{"command":"rm -rf /"}\'' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
       ],
       action: [
         {
@@ -1055,16 +1063,36 @@
       }
     };
 
-    let lang = 'en';
+    function detectInitialLang() {
+      try {
+        const q = new URLSearchParams(window.location.search).get('lang');
+        if (q === 'zh' || q === 'en') return q;
+      } catch {}
+      try {
+        const saved = localStorage.getItem('mcptape-lang');
+        if (saved === 'zh' || saved === 'en') return saved;
+      } catch {}
+      const nav = (navigator.language || '').toLowerCase();
+      return nav.startsWith('zh') ? 'zh' : 'en';
+    }
+
+    let lang = detectInitialLang();
     const langBtn = document.getElementById('langToggle');
-    langBtn.addEventListener('click', () => {
-      lang = lang === 'en' ? 'zh' : 'en';
+    function applyLang(nextLang) {
+      lang = nextLang === 'zh' ? 'zh' : 'en';
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
       langBtn.textContent = lang === 'en' ? '中文' : 'EN';
       const dict = I18N[lang];
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const k = el.getAttribute('data-i18n');
         if (dict[k]) el.innerHTML = dict[k];
       });
+    }
+    applyLang(lang);
+    langBtn.addEventListener('click', () => {
+      const next = lang === 'en' ? 'zh' : 'en';
+      try { localStorage.setItem('mcptape-lang', next); } catch {}
+      applyLang(next);
     });
   </script>
 </body>

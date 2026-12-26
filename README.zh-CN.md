@@ -34,10 +34,10 @@
 
 ```bash
 # 自动发现本机 Claude Code / Cursor / Codex / Windsurf / VS Code 的 MCP 配置并审计
-npx mcptape audit
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit
 
 # 运行内置 4-Server 演示并同时导出深色 SVG 审计卡 + GitHub Code Scanning SARIF 2.1.0
-npx mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### 真实生成的 Token 税与安全审计卡片（`mcptape audit --demo --svg`）
@@ -53,7 +53,7 @@ npx mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.s
 在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 本地离线面板：支持 **`/api/events` SSE 实时推送**、**实时搜索与多维筛选栏**（关键词 / 服务 / 方法 / 状态 / 最小 Token）、**Token 节省 KPI 指标卡**、**静态 vs 运行时火焰图**、**Rug-Pull 与防火墙拦截详情**以及**左右并排磁带对比（Side-by-Side Tape Diff）**。
 
 ```bash
-npx mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -82,22 +82,22 @@ npx mcptape ui ~/.mcptape/tapes
 
 ```bash
 # 1. 初始化声明式参数防火墙并演练拦截高危命令（返回 -32093）
-npx mcptape policy init
-npx mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
   --args '{"command":"rm -rf /"}'
 
 # 2. 一键聚合多台 MCP Server + Schema 瘦身 + 超大响应落盘 + 策略防火墙
-npx mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
   --max-response-tokens 400
 
 # 3. 带确定性随机种子的混沌测试（验证 Agent 遇到 503/429/延迟尖刺时的重试逻辑）
-npx mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-200 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42
