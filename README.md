@@ -59,8 +59,9 @@ npx mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
-  <img src="docs/assets/devtools-ui.png" alt="mcptape v0.2.0 Live SSE DevTools Oscilloscope UI" width="100%" />
+  <img src="docs/assets/demo.gif" alt="mcptape v0.2.0 Live SSE DevTools Oscilloscope interactive demo — Waterfall, Live Search, Token Flamegraph, Security Rug-Pull Alert & Tape Diff" width="100%" />
 </p>
+<p align="center"><sub>Real interactive recording of <code>mcptape ui</code>: Waterfall → Live Search Filter → Token Flamegraph → Security &amp; Rug-Pull Alerts → Side-by-Side Tape Diff. (<a href="docs/assets/devtools-ui.png">Static high-res capture</a>)</sub></p>
 
 ---
 

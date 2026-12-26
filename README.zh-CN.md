@@ -57,8 +57,9 @@ npx mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
-  <img src="docs/assets/devtools-ui.png" alt="mcptape v0.2.0 实时 SSE 本地 DevTools 示波器界面" width="100%" />
+  <img src="docs/assets/demo.gif" alt="mcptape v0.2.0 实时 SSE 示波器交互实录：Waterfall、实时搜索、Token 火焰图、Rug-Pull 安全告警与磁带对比" width="100%" />
 </p>
+<p align="center"><sub><code>mcptape ui</code> 真实交互实录：Waterfall 帧流 → 实时搜索筛选 → Token 火焰图 → 安全与 Rug-Pull 告警 → 左右并排磁带对比。（<a href="docs/assets/devtools-ui.png">静态高清截图</a>）</sub></p>
 
 ---
 

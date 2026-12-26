@@ -1,0 +1,44 @@
+# mcptape
+
+> Token-Diet Proxy, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull SHA-256 Lock, Offline CI VCR & Live SSE DevTools for MCP (Model Context Protocol).
+
+- Website: https://xixihhhh.github.io/mcptape/
+- Repository: https://github.com/xixihhhh/mcptape
+- Releases: https://github.com/xixihhhh/mcptape/releases/latest
+- License: MIT
+- Runtime: Node.js >= 20 (0 runtime dependencies, 0 native addons)
+
+## Quick Start
+
+```bash
+# Audit local MCP clients (Claude Code, Cursor, Codex, Windsurf, VS Code)
+npx mcptape audit
+
+# Run built-in 4-server demo with dark-theme SVG card & SARIF 2.1.0 security report
+npx mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif
+
+# Or run directly from the v0.2.0 GitHub Release tarball
+npx -y https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz audit --demo
+
+# Launch local zero-CDN Live SSE DevTools Oscilloscope (http://127.0.0.1:7777)
+npx mcptape ui ~/.mcptape/tapes
+```
+
+## Core Capabilities (v0.2.0)
+
+- **Token Tax, Tool Poisoning & SARIF 2.1.0 Audit (`mcptape audit`)**: Auto-discovers MCP configs, measures static `tools/list` context burn (`%` of 200k window), scans prompt injection (`<IMPORTANT>`), invisible Unicode (`U+200B`), `.env`/`id_rsa` exfiltration, shadow params, broad shell exec, and unpinned `npx -y`.
+- **Active Token-Diet Compression & Response Spill (`--compress-tools --max-response-tokens <N>`)**: Trims redundant JSON Schema bloat on `tools/list` while preserving parameter types, enums, and `required` fields; spills huge runtime responses to `~/.mcptape/spill/` with exact `tokensSaved` accounting.
+- **Declarative Policy & Argument Firewall (`mcptape policy init|test --policy mcptape.policy.yaml`)**: Per-server/tool `allow`, `deny`, `readOnly`, sliding-window `maxCallsPerMinute` (`-32094`), `maxResponseBytes` (`-32095`), and regex `denyArgPatterns` (`-32093`).
+- **Multi-Server MCP Multiplexer (`mcptape mux --config mcp.json`)**: Aggregates N stdio MCP servers behind one stdio endpoint using deterministic `<server>__<tool>` namespacing.
+- **Chaos & Resilience Proxy (`--chaos-delay-ms`, `--chaos-error-rate`, `--chaos-seed`)**: Deterministic latency spikes and `-32096` errors in `wrap`, `mux`, `proxy`, and `replay`.
+- **Anti-Rug-Pull SHA-256 Lock (`mcptape lock` / `mcptape diff`)**: Pins canonical SHA-256 hashes of `{name, description, inputSchema}` before compression; blocks (`-32091`) or strips (`--lock-mode strip`) tampered tools at runtime.
+- **Offline CI VCR & Verifier (`mcptape replay` / `mcptape verify`)**: Replays redacted `.mcptape.jsonl` cassettes offline and checks token growth / latency regressions in CI.
+- **Reusable GitHub Action**: `uses: xixihhhh/mcptape@v0.2.0` (`audit`, `diff`, `verify`).
+
+## Key Links
+
+- [Interactive Landing Page](https://xixihhhh.github.io/mcptape/)
+- [Live Animated Demo GIF](https://xixihhhh.github.io/mcptape/assets/demo.gif)
+- [README (English)](https://github.com/xixihhhh/mcptape/blob/main/README.md)
+- [README (简体中文)](https://github.com/xixihhhh/mcptape/blob/main/README.zh-CN.md)
+- [Agent Skill Definition](https://github.com/xixihhhh/mcptape/blob/main/skills/mcptape/SKILL.md)
