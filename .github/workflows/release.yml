@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Verify & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, Build & Test
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Pack npm tarball
+        id: pack
+        run: |
+          TARBALL=$(npm pack --silent | tail -n 1)
+          echo "tarball=${TARBALL}" >> "$GITHUB_OUTPUT"
+          ls -lh "${TARBALL}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat <<EOF > release-notes.md
+          ## mcptape ${TAG}
+
+          **Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol).**
+
+          ### Highlights
+          - **mcptape audit**: Auto-discovers Claude Code, Cursor, Codex, Windsurf, and VS Code MCP configs; measures static context window token tax; scans tools for Tool Poisoning, invisible Unicode smuggling, credential forwarding, exfiltration hints, unpinned npx -y, and schema bloat; renders dark-theme shareable SVG cards (--svg).
+          - **mcptape wrap & mcptape proxy**: Transparent stdio and Streamable HTTP/SSE MITM proxies with zero stdout pollution, automatic secret redaction, --read-only/--allow/--deny policy firewall, and JSONL tape recording.
+          - **mcptape lock & mcptape diff**: Deterministic SHA-256 contract lockfiles that block silent Rug-Pull tool modifications (-32091) at runtime and fail CI on drift.
+          - **mcptape replay & mcptape verify**: Deterministic offline CI VCR stdio MCP server and live regression verifier.
+          - **mcptape ui**: Zero-CDN local DevTools Inspector (http://127.0.0.1:7777) featuring JSON-RPC Waterfall, Token Flamegraph, Security Findings, Schema Diff, and 1-Click Export Redacted Cassette.
+          - **Zero native addons & zero runtime dependencies**: Works across Node 20/22/24 on macOS, Linux, and Windows.
+
+          ### Quick Install
+          \`\`\`bash
+          npx mcptape audit --demo
+          # Or install directly from this release tarball:
+          npm install -g ./${TARBALL}
+          \`\`\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${TARBALL}" --clobber
+            gh release edit "${TAG}" --draft=false --notes-file release-notes.md
+          else
+            gh release create "${TAG}" "${TARBALL}" \
+              --title "mcptape ${TAG}" \
+              --notes-file release-notes.md
+          fi

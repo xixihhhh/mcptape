@@ -1,0 +1,70 @@
+{
+  "name": "mcptape",
+  "version": "0.1.0",
+  "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol)",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude-code",
+    "codex",
+    "cursor",
+    "devtools",
+    "proxy",
+    "vcr",
+    "replay",
+    "token-optimization",
+    "context-window",
+    "ai-security",
+    "tool-poisoning",
+    "rug-pull",
+    "testing",
+    "cli"
+  ],
+  "homepage": "https://xixihhhh.github.io/mcptape/",
+  "bugs": {
+    "url": "https://github.com/xixihhhh/mcptape/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xixihhhh/mcptape.git"
+  },
+  "license": "MIT",
+  "author": "xixihhhh",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "mcptape": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "examples",
+    "skills",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
+}

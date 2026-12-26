@@ -1,0 +1,23 @@
+name: Feature Request
+description: Suggest a new MCP security rule, client config discovery path, or DevTools UI enhancement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What MCP debugging, token cost, security, or CI testing pain does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the CLI UX, flag, or output format you envision.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Additional Context
+      description: Links to MCP specs, client config paths, or example payloads.

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "github-enterprise": {
+      "command": "node",
+      "args": ["./examples/demo-mcp-server.mjs", "--profile", "github", "--bloat"]
+    },
+    "slack-workspace": {
+      "command": "node",
+      "args": ["./examples/demo-mcp-server.mjs", "--profile", "slack", "--poison"]
+    },
+    "postgres-prod": {
+      "command": "node",
+      "args": ["./examples/demo-mcp-server.mjs", "--profile", "postgres"]
+    },
+    "workspace-shell": {
+      "command": "node",
+      "args": ["./examples/demo-mcp-server.mjs", "--profile", "filesystem"]
+    }
+  }
+}

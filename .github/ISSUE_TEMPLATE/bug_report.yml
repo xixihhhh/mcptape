@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a bug in mcptape CLI, proxy, security scanner, VCR replay, or DevTools UI
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting a bug! Please remove any real secrets before pasting tapes or configs."
+  - type: dropdown
+    id: command
+    attributes:
+      label: Affected Command / Module
+      options:
+        - mcptape audit
+        - mcptape wrap (stdio proxy)
+        - mcptape proxy (HTTP/SSE proxy)
+        - mcptape lock / diff
+        - mcptape replay / verify
+        - mcptape ui
+        - mcptape inject / restore
+        - Library API
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      placeholder: |
+        1. Run `mcptape ...`
+        2. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "macOS 15 / Ubuntu 24.04 / Windows 11, Node v22.x, mcptape v0.1.0"
+    validations:
+      required: true

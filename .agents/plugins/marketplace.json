@@ -1,0 +1,21 @@
+{
+  "name": "mcptape",
+  "owner": {
+    "name": "xixihhhh",
+    "url": "https://github.com/xixihhhh/mcptape"
+  },
+  "plugins": [
+    {
+      "name": "mcptape",
+      "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol)",
+      "version": "0.1.0",
+      "source": "./",
+      "skills": [
+        {
+          "name": "mcptape",
+          "path": "./skills/mcptape/SKILL.md"
+        }
+      ]
+    }
+  ]
+}

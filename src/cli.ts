@@ -1,0 +1,384 @@
+import { runAuditCommand } from './commands/audit.js';
+import { runWrapCommand } from './commands/wrap.js';
+import { startHttpProxyServer } from './commands/proxy.js';
+import { runDiffCommand, runLockCommand } from './commands/lock.js';
+import { runReplayCommand, runVerifyCommand } from './commands/replay.js';
+import { runInjectCommand, runRestoreCommand } from './commands/inject.js';
+import { startUiServer } from './commands/ui.js';
+import type { LockEnforcementMode } from './types.js';
+import { ansi } from './utils/ansi.js';
+
+const VERSION = '0.1.0';
+
+function printHelp(): void {
+  process.stdout.write(`
+${ansi.bold(ansi.cyan('mcptape'))} ${ansi.dim(`v${VERSION}`)} — Charles Proxy + Token Flamegraph + Anti-Rug-Pull Lock + CI VCR for MCP
+
+${ansi.bold('USAGE')}
+  mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
+
+${ansi.bold('COMMANDS')}
+  ${ansi.cyan('audit')}                       Measure static MCP token tax & scan for Tool Poisoning / Rug-Pulls
+  ${ansi.cyan('wrap')} -- <cmd> [args...]     Transparent stdio MITM proxy + recorder + firewall + contract lock
+  ${ansi.cyan('proxy')} --target <url>        Streamable HTTP / SSE MCP MITM proxy + recorder + firewall
+  ${ansi.cyan('lock')} [options]              Generate SHA-256 contract lockfile (mcptape.lock.json)
+  ${ansi.cyan('diff')} [options]              Detect schema drift / Rug-Pulls against a lockfile
+  ${ansi.cyan('replay')} <tape.jsonl>         Deterministic offline CI VCR stdio MCP server
+  ${ansi.cyan('verify')} <tape> -- <cmd>      Replay recorded calls against live server & check CI regressions
+  ${ansi.cyan('ui')} [tape-dir-or-file]       Launch local zero-CDN DevTools Inspector (http://127.0.0.1:7777)
+  ${ansi.cyan('inject')} <config.json>        Safely wrap servers in .mcp.json (--dry-run default, --apply to write)
+  ${ansi.cyan('restore')} <config.json>       Restore .mcp.json from backup or unwrap mcptape entries
+
+${ansi.bold('QUICK START')}
+  $ mcptape audit --demo --svg token-tax-card.svg
+  $ mcptape lock --out mcptape.lock.json -- node examples/demo-mcp-server.mjs
+  $ mcptape wrap --lock mcptape.lock.json --read-only -- node examples/demo-mcp-server.mjs
+  $ mcptape replay session.mcptape.jsonl --strict
+  $ mcptape ui ~/.mcptape/tapes
+
+`);
+}
+
+interface ParsedCliArgs {
+  flags: Map<string, string[]>;
+  booleans: Set<string>;
+  positionals: string[];
+  passthrough: string[];
+}
+
+const VALUE_FLAGS = new Set([
+  '--config',
+  '-c',
+  '--svg',
+  '--timeout',
+  '--context-window',
+  '--budget',
+  '--out',
+  '-o',
+  '--name',
+  '--lock',
+  '--lock-mode',
+  '--deny',
+  '--allow',
+  '--tape-dir',
+  '--target',
+  '--port',
+  '-p',
+  '--host',
+  '--tape',
+  '--url',
+  '--match',
+  '--delay',
+  '--max-token-growth',
+  '--max-latency-ms',
+  '--runner',
+]);
+
+function parseArgs(argv: string[]): ParsedCliArgs {
+  const sepIdx = argv.indexOf('--');
+  const mainArgs = sepIdx === -1 ? argv : argv.slice(0, sepIdx);
+  const passthrough = sepIdx === -1 ? [] : argv.slice(sepIdx + 1);
+
+  const flags = new Map<string, string[]>();
+  const booleans = new Set<string>();
+  const positionals: string[] = [];
+
+  for (let i = 0; i < mainArgs.length; i++) {
+    const arg = mainArgs[i]!;
+    if (arg.startsWith('--') && arg.includes('=')) {
+      const eq = arg.indexOf('=');
+      const k = arg.slice(0, eq);
+      const v = arg.slice(eq + 1);
+      const arr = flags.get(k) ?? [];
+      arr.push(v);
+      flags.set(k, arr);
+      continue;
+    }
+
+    if (VALUE_FLAGS.has(arg)) {
+      const next = mainArgs[i + 1];
+      if (next !== undefined) {
+        const arr = flags.get(arg) ?? [];
+        arr.push(next);
+        flags.set(arg, arr);
+        i += 1;
+        continue;
+      }
+    }
+
+    if (arg.startsWith('-')) {
+      booleans.add(arg);
+    } else {
+      positionals.push(arg);
+    }
+  }
+
+  return { flags, booleans, positionals, passthrough };
+}
+
+function getFlag(parsed: ParsedCliArgs, ...names: string[]): string | undefined {
+  for (const n of names) {
+    const arr = parsed.flags.get(n);
+    if (arr && arr.length > 0) return arr[arr.length - 1];
+  }
+  return undefined;
+}
+
+function getFlagList(parsed: ParsedCliArgs, ...names: string[]): string[] {
+  const out: string[] = [];
+  for (const n of names) {
+    const arr = parsed.flags.get(n);
+    if (arr) {
+      for (const item of arr) {
+        out.push(...item.split(',').map((s) => s.trim()).filter(Boolean));
+      }
+    }
+  }
+  return out;
+}
+
+function hasBool(parsed: ParsedCliArgs, ...names: string[]): boolean {
+  return names.some((n) => parsed.booleans.has(n));
+}
+
+function parseIntFlag(parsed: ParsedCliArgs, name: string): number | undefined {
+  const raw = getFlag(parsed, name);
+  if (raw === undefined) return undefined;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2);
+  if (argv.length === 0 || argv[0] === '-h' || argv[0] === '--help' || argv[0] === 'help') {
+    printHelp();
+    process.exit(0);
+  }
+  if (argv[0] === '-v' || argv[0] === '--version') {
+    process.stdout.write(`${VERSION}\n`);
+    process.exit(0);
+  }
+
+  const cmd = argv[0]!;
+  const parsed = parseArgs(argv.slice(1));
+
+  if (hasBool(parsed, '-h', '--help')) {
+    printHelp();
+    process.exit(0);
+  }
+
+  try {
+    switch (cmd) {
+      case 'audit': {
+        const code = await runAuditCommand({
+          configPaths: getFlagList(parsed, '--config', '-c'),
+          demo: hasBool(parsed, '--demo'),
+          offline: hasBool(parsed, '--offline'),
+          timeoutMs: parseIntFlag(parsed, '--timeout'),
+          contextWindow: parseIntFlag(parsed, '--context-window'),
+          svgPath: getFlag(parsed, '--svg'),
+          json: hasBool(parsed, '--json'),
+          strict: hasBool(parsed, '--strict'),
+          budget: parseIntFlag(parsed, '--budget'),
+        });
+        process.exit(code);
+      }
+
+      case 'wrap': {
+        const command = parsed.passthrough[0] ?? parsed.positionals[0];
+        const cmdArgs =
+          parsed.passthrough.length > 0
+            ? parsed.passthrough.slice(1)
+            : parsed.positionals.slice(1);
+        if (!command) {
+          process.stderr.write(ansi.red('Usage: mcptape wrap [options] -- <command> [args...]\n'));
+          process.exit(2);
+        }
+        const lockModeRaw = getFlag(parsed, '--lock-mode');
+        const lockMode: LockEnforcementMode =
+          lockModeRaw === 'strip' || lockModeRaw === 'warn' ? lockModeRaw : 'block';
+        const code = await runWrapCommand({
+          command,
+          args: cmdArgs,
+          serverName: getFlag(parsed, '--name'),
+          outPath: getFlag(parsed, '--out', '-o'),
+          tapeDir: getFlag(parsed, '--tape-dir'),
+          redact: !hasBool(parsed, '--no-redact'),
+          lockPath: getFlag(parsed, '--lock'),
+          lockMode,
+          policy: {
+            readOnly: hasBool(parsed, '--read-only'),
+            allow: getFlagList(parsed, '--allow'),
+            deny: getFlagList(parsed, '--deny'),
+          },
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+        process.exit(code);
+      }
+
+      case 'proxy': {
+        const target = getFlag(parsed, '--target');
+        if (!target) {
+          process.stderr.write(ansi.red('Usage: mcptape proxy --target <url> [--port 8787]\n'));
+          process.exit(2);
+        }
+        const port = parseIntFlag(parsed, '--port') ?? parseIntFlag(parsed, '-p') ?? 8787;
+        const lockModeRaw = getFlag(parsed, '--lock-mode');
+        const lockMode: LockEnforcementMode =
+          lockModeRaw === 'strip' || lockModeRaw === 'warn' ? lockModeRaw : 'block';
+
+        const running = await startHttpProxyServer({
+          target,
+          port,
+          host: getFlag(parsed, '--host'),
+          serverName: getFlag(parsed, '--name'),
+          outPath: getFlag(parsed, '--out', '-o'),
+          tapeDir: getFlag(parsed, '--tape-dir'),
+          redact: !hasBool(parsed, '--no-redact'),
+          lockPath: getFlag(parsed, '--lock'),
+          lockMode,
+          policy: {
+            readOnly: hasBool(parsed, '--read-only'),
+            allow: getFlagList(parsed, '--allow'),
+            deny: getFlagList(parsed, '--deny'),
+          },
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+
+        const shutdown = async () => {
+          await running.close();
+          process.exit(0);
+        };
+        process.once('SIGINT', () => void shutdown());
+        process.once('SIGTERM', () => void shutdown());
+        return;
+      }
+
+      case 'lock': {
+        const code = await runLockCommand({
+          outPath: getFlag(parsed, '--out', '-o') ?? 'mcptape.lock.json',
+          serverName: getFlag(parsed, '--name'),
+          command: parsed.passthrough[0],
+          args: parsed.passthrough.slice(1),
+          url: getFlag(parsed, '--url'),
+          configPaths: getFlagList(parsed, '--config', '-c'),
+          tapePath: getFlag(parsed, '--tape'),
+          timeoutMs: parseIntFlag(parsed, '--timeout'),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exit(code);
+      }
+
+      case 'diff': {
+        const lockPath = getFlag(parsed, '--lock') ?? parsed.positionals[0] ?? 'mcptape.lock.json';
+        const compareLockPath =
+          getFlag(parsed, '--lock') ? parsed.positionals[0] : parsed.positionals[1];
+        const code = await runDiffCommand({
+          lockPath,
+          compareLockPath,
+          tapePath: getFlag(parsed, '--tape'),
+          serverName: getFlag(parsed, '--name'),
+          command: parsed.passthrough[0],
+          args: parsed.passthrough.slice(1),
+          url: getFlag(parsed, '--url'),
+          timeoutMs: parseIntFlag(parsed, '--timeout'),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exit(code);
+      }
+
+      case 'replay': {
+        const tapePath = parsed.positionals[0];
+        if (!tapePath) {
+          process.stderr.write(ansi.red('Usage: mcptape replay <tape.mcptape.jsonl> [--strict]\n'));
+          process.exit(2);
+        }
+        const matchRaw = getFlag(parsed, '--match');
+        const code = await runReplayCommand({
+          tapePath,
+          strict: hasBool(parsed, '--strict'),
+          matchMode: matchRaw === 'exact' ? 'exact' : 'normalized',
+          delayMs: parseIntFlag(parsed, '--delay'),
+          realtime: hasBool(parsed, '--realtime'),
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+        process.exit(code);
+      }
+
+      case 'verify': {
+        const tapePath = parsed.positionals[0];
+        const command = parsed.passthrough[0];
+        const cmdArgs = parsed.passthrough.slice(1);
+        if (!tapePath || !command) {
+          process.stderr.write(
+            ansi.red('Usage: mcptape verify <tape.mcptape.jsonl> -- <command> [args...]\n')
+          );
+          process.exit(2);
+        }
+        const code = await runVerifyCommand({
+          tapePath,
+          command,
+          args: cmdArgs,
+          maxTokenGrowthPct: parseIntFlag(parsed, '--max-token-growth'),
+          maxLatencyMs: parseIntFlag(parsed, '--max-latency-ms'),
+          timeoutMs: parseIntFlag(parsed, '--timeout'),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exit(code);
+      }
+
+      case 'ui': {
+        const port = parseIntFlag(parsed, '--port') ?? parseIntFlag(parsed, '-p') ?? 7777;
+        const running = await startUiServer({
+          targetPath: parsed.positionals[0],
+          port,
+          host: getFlag(parsed, '--host'),
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+        const shutdown = async () => {
+          await running.close();
+          process.exit(0);
+        };
+        process.once('SIGINT', () => void shutdown());
+        process.once('SIGTERM', () => void shutdown());
+        return;
+      }
+
+      case 'inject': {
+        const cfgPath = parsed.positionals[0] ?? '.mcp.json';
+        const code = runInjectCommand({
+          configPath: cfgPath,
+          apply: hasBool(parsed, '--apply', '--write'),
+          lockPath: getFlag(parsed, '--lock'),
+          readOnly: hasBool(parsed, '--read-only'),
+          deny: getFlagList(parsed, '--deny'),
+          runner: getFlag(parsed, '--runner'),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exit(code);
+      }
+
+      case 'restore': {
+        const cfgPath = parsed.positionals[0] ?? '.mcp.json';
+        const code = runRestoreCommand({
+          configPath: cfgPath,
+          json: hasBool(parsed, '--json'),
+        });
+        process.exit(code);
+      }
+
+      default: {
+        process.stderr.write(ansi.red(`Unknown command: "${cmd}"\n`));
+        printHelp();
+        process.exit(2);
+      }
+    }
+  } catch (err) {
+    process.stderr.write(
+      `${ansi.red('Error:')} ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    process.exit(1);
+  }
+}
+
+void main();
