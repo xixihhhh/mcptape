@@ -318,7 +318,7 @@ export function renderAuditCardSvg(report: AuditReport): string {
 
   <!-- Machined Footer Bar -->
   <line x1="${padX}" y1="${footerY}" x2="${width - padX}" y2="${footerY}" stroke="#222226" stroke-width="1"/>
-  <text x="${padX}" y="${footerY + 24}" fill="#71717A" font-size="11" font-family="${mono}">$ npx mcptape audit --svg token-tax-card.svg</text>
+  <text x="${padX}" y="${footerY + 24}" fill="#71717A" font-size="11" font-family="${mono}">$ mcptape audit --svg token-tax-card.svg</text>
   <text x="${width - padX}" y="${footerY + 24}" text-anchor="end" fill="#71717A" font-size="11" font-family="${mono}">github.com/xixihhhh/mcptape · 0 NATIVE DEPS</text>
 </svg>
 `;
