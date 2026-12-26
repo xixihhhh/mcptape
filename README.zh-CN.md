@@ -26,18 +26,25 @@
 2. **工具投毒（Rug-Pull）与危险参数失控：** 工具描述暗藏提示词注入（`<IMPORTANT>`、零宽 Unicode `U+200B`、窃取 `.env` / `~/.ssh/id_rsa`），或 Agent 误传入 `rm -rf`、`curl | sh`、`DROP TABLE` 等高危参数。
 3. **多服务割裂与 CI 回归困难：** 同时编排多个 stdio MCP Server、压测 Agent 重试韧性，以及在 CI 中零外部 API 费用稳定复现回归测试。
 
-**`mcptape` v0.2.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 跨 macOS / Linux / Windows 及 Node 20/22/24 开箱即用。
+**`mcptape` v0.3.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 支持 **Homebrew 一键安装**与跨 macOS / Linux / Windows、Node 20/22/24 开箱即用。
 
 ---
 
 ## ⚡ 10 秒快速体验
 
 ```bash
-# 自动发现本机 Claude Code / Cursor / Codex / Windsurf / VS Code 的 MCP 配置并审计
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit
+# Homebrew 安装（macOS / Linux）
+brew install xixihhhh/tap/mcptape
 
-# 运行内置 4-Server 演示并同时导出深色 SVG 审计卡 + GitHub Code Scanning SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
+# 配置体检：扫描 Claude Code / Cursor / Codex / Windsurf / VS Code 中未包裹 stdio 与未锁版本 npx -y 风险
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor
+
+# 预览标准 Unified Diff（--dry-run），确认后自动生成带时间戳 .bak 备份并一键包裹
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --max-response-tokens 1200
+
+# 运行内置 4-Server 演示并同时导出零外链交互式 HTML 报告 + 深色 SVG 审计卡 + SARIF 2.1.0
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### 真实生成的 Token 税与安全审计卡片（`mcptape audit --demo --svg`）
@@ -53,7 +60,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 本地离线面板：支持 **`/api/events` SSE 实时推送**、**实时搜索与多维筛选栏**（关键词 / 服务 / 方法 / 状态 / 最小 Token）、**Token 节省 KPI 指标卡**、**静态 vs 运行时火焰图**、**Rug-Pull 与防火墙拦截详情**以及**左右并排磁带对比（Side-by-Side Tape Diff）**。
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -63,18 +70,20 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 
 ---
 
-## ✨ v0.2.0 核心能力全景
+## ✨ v0.3.0 核心能力全景
 
 | 核心能力 | 命令 | 说明 |
 | --- | --- | --- |
-| **Token 税、投毒扫描与 SARIF 2.1.0 导出** | `mcptape audit` | 自动发现 5 大客户端 MCP 配置，量化静态上下文消耗与 200k 窗口占比，扫描提示词注入 / 隐形 Unicode / 凭据窃取 / 影子参数 / 宽泛 Shell / 未锁版本 `npx -y` / Schema 膨胀，支持 `--svg`、`--sarif`、`--json`、`--strict`、`--budget`。 |
+| **自动体检与安全配置补丁（Config Doctor）** | `mcptape doctor` / `mcptape apply` | 扫描本地 Claude Code / Cursor / Codex / Windsurf / VS Code 或 `--config <path>`，识别未包裹 stdio 服务与未锁版本 `npx -y` / `uvx` 风险；`--dry-run` 输出清晰 Unified Diff 预览，`--write` 自动生成带时间戳 `.mcptape.bak` 备份再包裹为 `mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`，随时可用 `mcptape apply --restore <bak>` 无损回滚。 |
+| **零外链离线交互式 HTML 审计报告** | `mcptape audit --html report.html` | 生成单文件、零 CDN 的交互式 Token 税与安全态势报告，沿用 Braun/TE 黑曜石（`#09090B`）+ 琥珀金（`#F59E0B`）示波器视觉，支持实时检索、严重级别筛选、可展开工具明细排序、明暗切换与一键导出 JSON。 |
+| **Token 税、投毒扫描与 SARIF 2.1.0 导出** | `mcptape audit` | 自动发现 5 大客户端 MCP 配置，量化静态上下文消耗与 200k 窗口占比，扫描提示词注入 / 隐形 Unicode / 凭据窃取 / 影子参数 / 宽泛 Shell / 未锁版本 `npx -y` / Schema 膨胀，支持 `--html`、`--svg`、`--sarif`、`--json`、`--strict`、`--budget`。 |
 | **主动 Token 瘦身与大响应落盘（Spill）** | `mcptape wrap --compress-tools --max-response-tokens <N>` | 安全裁剪 `tools/list` 中的冗余 Schema 噪音（`examples`、`$comment`、`$schema`、>180 字符冗长描述），完整保留全部参数名、类型、枚举与 `required` 数组；超大响应自动溢写至 `~/.mcptape/spill/<tape>-<seq>.txt`，返回精简预览、文件路径与精确 `tokensSaved`。 |
 | **声明式策略与参数防火墙引擎** | `mcptape policy init` / `test` & `--policy` | 零依赖解析 `mcptape.policy.yaml` / `.json`，支持按 Server 与 Tool 细粒度配置 `allow`、`deny`、`readOnly`、滑动窗口限流 `maxCallsPerMinute`（`-32094`）、响应体上限 `maxResponseBytes`（`-32095`），以及正则 `denyArgPatterns` 实时拦截 `rm -rf`、`curl.*\|.*sh`、`.env`、`id_rsa`、`DROP TABLE`（`-32093`）。 |
 | **多服务 MCP 复用器（Multiplexer）** | `mcptape mux --config <mcp.json>` | 将多个 stdio MCP Server 汇聚为**单个统一 stdio MCP Server**，采用确定性 `<server>__<tool>` 命名空间，聚合 `tools/list`、透明路由 `tools/call`，统一享受压缩、契约锁、策略防火墙、混沌注入与磁带录制，EOF/SIGTERM 时优雅关闭所有子进程。 |
 | **混沌与韧性测试代理** | `--chaos-delay-ms <min-max>` `--chaos-error-rate <0..1>` `--chaos-seed <N>` | 在 `wrap`、`mux`、`proxy` 与 `replay` 中注入可复现（支持随机种子）的延迟尖刺与瞬态 JSON-RPC 错误（`-32096`），实战验证 Agent 的重试与降级策略。 |
 | **防 Rug-Pull SHA-256 契约锁** | `mcptape lock` / `mcptape diff` | 在压缩前对原始 `{name, description, inputSchema}` 计算规范 SHA-256，运行时遇静默篡改立即以 `-32091` 拦截（或 `--lock-mode strip` 剥离），CI 漂移检测自动返回非零退出码。 |
 | **离线 CI VCR 回放与回归验证** | `mcptape replay` / `mcptape verify` | 基于脱敏 `.mcptape.jsonl` 磁带启动离线确定性 stdio MCP Server（支持 `--strict` 与 `--chaos-*`），并可对真实服务校验 Schema 漂移、Token 膨胀与延迟劣化。 |
-| **可复用 GitHub Composite Action** | `uses: xixihhhh/mcptape@v0.2.0` | 根目录自带 `action.yml`，一行接入 GitHub Actions，支持 `audit`（联动 Code Scanning SARIF 上传）、`diff`、`verify` 三种门禁模式。 |
+| **可复用 GitHub Composite Action** | `uses: xixihhhh/mcptape@v0.3.0` | 根目录自带 `action.yml`，一行接入 GitHub Actions，支持 `audit`（联动 Code Scanning SARIF + HTML 报告）、`diff`、`verify` 三种门禁模式。 |
 
 ---
 
@@ -82,32 +91,32 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 
 ```bash
 # 1. 初始化声明式参数防火墙并演练拦截高危命令（返回 -32093）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
   --args '{"command":"rm -rf /"}'
 
 # 2. 一键聚合多台 MCP Server + Schema 瘦身 + 超大响应落盘 + 策略防火墙
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
   --max-response-tokens 400
 
 # 3. 带确定性随机种子的混沌测试（验证 Agent 遇到 503/429/延迟尖刺时的重试逻辑）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-200 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42
 ```
 
-### GitHub Actions 一键集成（含 SARIF 2.1.0 代码安全扫描）
+### GitHub Actions 一键集成（含 SARIF 2.1.0 代码安全扫描与 HTML 报告）
 
 ```yaml
 - name: MCP Token Budget & Security Gate
-  uses: xixihhhh/mcptape@v0.2.0
+  uses: xixihhhh/mcptape@v0.3.0
   with:
     mode: audit
     config: .mcp.json
@@ -115,6 +124,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
     budget: '15000'
     sarif-file: mcptape-security.sarif
     svg-file: mcptape-card.svg
+    html-file: mcptape-report.html
 
 - name: Upload SARIF to GitHub Code Scanning
   if: always()

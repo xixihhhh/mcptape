@@ -1,7 +1,7 @@
 {
   "name": "mcptape",
-  "version": "0.2.0",
-  "description": "Token-Diet Proxy, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP (Model Context Protocol)",
+  "version": "0.3.0",
+  "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
   "keywords": [
     "mcp",
     "model-context-protocol",

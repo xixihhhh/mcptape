@@ -21,6 +21,7 @@ import {
 import { hashToolContract } from '../core/lockfile.js';
 import { renderAuditCardSvg } from '../core/svg.js';
 import { renderAuditSarif } from '../core/sarif.js';
+import { renderAuditHtmlReport } from '../core/html-report.js';
 import { MCPTAPE_VERSION } from '../version.js';
 import {
   ansi,
@@ -41,6 +42,7 @@ export interface AuditOptions {
   contextWindow?: number;
   svgPath?: string;
   sarifPath?: string;
+  htmlPath?: string;
   json?: boolean;
   strict?: boolean;
   budget?: number;
@@ -281,13 +283,20 @@ export async function runAudit(opts: AuditOptions = {}): Promise<AuditReport> {
     fs.writeFileSync(absSarif, `${JSON.stringify(sarif, null, 2)}\n`, 'utf8');
   }
 
+  if (opts.htmlPath) {
+    const absHtml = path.resolve(opts.htmlPath);
+    fs.mkdirSync(path.dirname(absHtml), { recursive: true });
+    fs.writeFileSync(absHtml, renderAuditHtmlReport(report), 'utf8');
+  }
+
   return report;
 }
 
 export function formatAuditTerminalReport(
   report: AuditReport,
   svgPath?: string,
-  sarifPath?: string
+  sarifPath?: string,
+  htmlPath?: string
 ): string {
   const lines: string[] = [];
   lines.push('');
@@ -408,6 +417,10 @@ export function formatAuditTerminalReport(
     if (!svgPath) lines.push('');
     lines.push(`${ansi.cyan('SARIF 2.1.0 written:')} ${path.resolve(sarifPath)}`);
   }
+  if (htmlPath) {
+    if (!svgPath && !sarifPath) lines.push('');
+    lines.push(`${ansi.cyan('HTML Report written:')} ${path.resolve(htmlPath)}`);
+  }
 
   lines.push('');
   return lines.join('\n');
@@ -418,7 +431,9 @@ export async function runAuditCommand(opts: AuditOptions): Promise<number> {
   if (opts.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
-    process.stdout.write(formatAuditTerminalReport(report, opts.svgPath, opts.sarifPath));
+    process.stdout.write(
+      formatAuditTerminalReport(report, opts.svgPath, opts.sarifPath, opts.htmlPath)
+    );
   }
 
   if (opts.budget !== undefined && report.totals.staticTokens > opts.budget) {

@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "mcptape",
-      "description": "Charles Proxy + Token Flamegraph + Anti-Rug-Pull Contract Lock + CI VCR Replay for MCP (Model Context Protocol)",
-      "version": "0.2.0",
+      "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
+      "version": "0.3.0",
       "source": "./",
       "skills": [
         {

@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runAudit } from '../src/commands/audit.js';
 import { renderAuditSarif, type SarifLog } from '../src/core/sarif.js';
+import { MCPTAPE_VERSION } from '../src/version.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI_PATH = path.join(REPO_ROOT, 'dist', 'cli.js');
@@ -42,7 +43,7 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
 
     const run = sarif.runs[0]!;
     expect(run.tool.driver.name).toBe('mcptape');
-    expect(run.tool.driver.version).toBe('0.2.0');
+    expect(run.tool.driver.version).toBe(MCPTAPE_VERSION);
     expect(run.tool.driver.rules.length).toBeGreaterThanOrEqual(5);
     expect(run.results.length).toBeGreaterThanOrEqual(7);
 
@@ -92,6 +93,7 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
     expect(raw).toContain("using: 'composite'");
     expect(raw).toContain('sarif-file:');
     expect(raw).toContain('svg-file:');
+    expect(raw).toContain('html-file:');
     expect(raw).toContain('lock-file:');
     expect(raw).toContain('tape-file:');
     expect(raw).toContain('static-tokens:');

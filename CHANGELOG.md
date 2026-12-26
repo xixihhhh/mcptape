@@ -6,11 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- **Auto-Patch Config Doctor (`mcptape doctor` & `mcptape apply --dry-run / --write`)**:
+  - Scans local Claude Code (`.mcp.json`, `~/.claude.json`), Cursor, Codex (`~/.codex/config.toml`), Windsurf, VS Code, or custom `--config <path>` MCP files.
+  - Identifies unwrapped stdio servers, unpinned `npx -y` / `bunx -y` / `pnpx -y` / `uvx` supply-chain risks (even inside already-wrapped entries), hardcoded CLI arg secrets, and unencrypted remote HTTP endpoints.
+  - Prints a clean colorized unified diff preview in `--dry-run` (default) without touching disk.
+  - Creates a timestamped `.YYYYMMDD-HHMMSS.mcptape.bak` backup on `--write` before wrapping selected (`--servers`) or all unwrapped stdio servers with `mcptape wrap --name <srv> --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`.
+  - Fully reversible via `mcptape apply --restore <bak>` (auto-infers target config path or accepts explicit `--config <path>`).
+- **Self-Contained Interactive HTML Audit Report (`mcptape audit --html report.html`)**:
+  - Generates a 100% zero-CDN offline HTML token-tax & security posture report matching MCPTape's Braun / Teenage Engineering obsidian (`#09090B`) + Magnetic Amber (`#F59E0B`) aesthetic, with Warm Alabaster light mode toggle, live search, severity filter pills, sortable expandable per-server tool breakdowns, XSS-safe JSON embedding, and 1-click JSON download.
+  - Added optional `html-file` input & output to the root composite GitHub Action (`action.yml`).
+- **Homebrew Distribution**: Available via `brew install xixihhhh/tap/mcptape` alongside zero-404 `v0.3.0` release tarball `npx` commands.
+
 ### Security & Maintenance
-- Upgraded `vitest` to `^5.1.2` and refreshed `package-lock.json` to eliminate critical/high dependency advisories (`npm audit --audit-level=high` clean).
+- Upgraded `vitest` to `^5.1.2` and refreshed `package-lock.json` (`npm audit --audit-level=high` 0 vulnerabilities).
 - Added `.github/workflows/security.yml` for continuous `npm audit --audit-level=high` scanning alongside weekly Dependabot updates.
-- Replaced bare `npx mcptape` references in `skills/mcptape/SKILL.md` with zero-404 GitHub Release `.tgz` commands.
-- Added `CHANGELOG.md` and branded `docs/404.html`.
+- Added branded `docs/404.html` and updated `SKILL.md` / `README*.md` / `docs/index.html` / `docs/llms.txt` to zero-404 `v0.3.0` release tarball & Homebrew install commands.
 
 ## [0.2.0] - 2026-12-26
 
@@ -38,7 +51,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `mcptape replay` & `mcptape verify`: deterministic offline CI VCR stdio server and regression verifier.
 - `mcptape ui`: zero-CDN local DevTools Inspector (`http://127.0.0.1:7777`).
 
-[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/xixihhhh/mcptape/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/xixihhhh/mcptape/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/xixihhhh/mcptape/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/xixihhhh/mcptape/releases/tag/v0.1.0

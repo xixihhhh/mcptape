@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>mcptape v0.2.0 — Token-Diet Proxy, Policy Firewall, Multi-Server Mux &amp; Live SSE Oscilloscope for MCP</title>
-  <meta name="description" content="Inspect, compress, multiplex, and lock every MCP frame. Active schema compression & response spill, declarative YAML argument firewall, multi-server stdio mux, deterministic chaos proxy, SARIF 2.1.0 & Live SSE DevTools." />
-  <meta property="og:title" content="mcptape v0.2.0 — Token-Diet Proxy, Policy Firewall & Multi-Server Mux for MCP" />
-  <meta property="og:description" content="Zero-native-dep Token-Diet Compression, Declarative Argument Firewall, Multi-Server MCP Mux, Chaos Engine, SHA-256 Anti-Rug-Pull Lock & Live SSE DevTools." />
+  <title>mcptape v0.3.0 — Auto-Patch Config Doctor, Offline HTML Audit, Token-Diet Proxy &amp; Policy Firewall for MCP</title>
+  <meta name="description" content="Inspect, auto-patch, compress, multiplex, and lock every MCP frame. Config Doctor & timestamped backup apply/restore, zero-CDN interactive HTML audit reports, Token-Diet compression, declarative YAML argument firewall, multi-server stdio mux, seeded chaos proxy & SARIF 2.1.0." />
+  <meta property="og:title" content="mcptape v0.3.0 — Auto-Patch Config Doctor, Offline HTML Audit & Token-Diet Proxy for MCP" />
+  <meta property="og:description" content="Zero-native-dep Config Doctor & Auto-Patch, Interactive Offline HTML Audit Report, Token-Diet Compression, Declarative Argument Firewall, Multi-Server MCP Mux & Live SSE DevTools." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
   <meta property="og:url" content="https://xixihhhh.github.io/mcptape/" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -566,7 +566,7 @@
           <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>mcptape</span>
-        <span class="logo-ver">v0.2.0 · MIT</span>
+        <span class="logo-ver">v0.3.0 · MIT</span>
       </a>
       <div class="nav-right">
         <a href="#capabilities" data-i18n="navCap">Capabilities</a>
@@ -589,17 +589,17 @@
         <div>
           <div class="spec-line">
             <span class="spec-dot"></span>
-            <span data-i18n="eyebrow">v0.2.0 · 0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24</span>
+            <span data-i18n="eyebrow">v0.3.0 · HOMEBREW + NPX · 0 NATIVE ADDONS · 0 RUNTIME DEPS</span>
           </div>
-          <h1 data-i18n="heroTitle">Inspect, compress, and firewall <span class="amber">every MCP frame.</span></h1>
+          <h1 data-i18n="heroTitle">Inspect, auto-patch, and firewall <span class="amber">every MCP frame.</span></h1>
           <p class="hero-lead" data-i18n="heroLead">
-            The precision oscilloscope and runtime governor for Model Context Protocol. Cut schema &amp; response bloat with Token-Diet compression, block dangerous args &amp; Rug-Pulls, multiplex N stdio servers behind one endpoint, inject seeded chaos, and export SARIF 2.1.0 in CI.
+            The precision oscilloscope and runtime governor for Model Context Protocol. Diagnose &amp; safely auto-patch local MCP configs with Config Doctor, export zero-CDN interactive HTML audit reports, cut schema &amp; response bloat with Token-Diet compression, and block dangerous args &amp; Rug-Pulls.
           </p>
           <div class="hero-actions">
             <a class="cta-primary" href="https://github.com/xixihhhh/mcptape" data-i18n="ctaGitHub">VIEW ON GITHUB →</a>
-            <div class="cmd-copy" data-copy="npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif">
+            <div class="cmd-copy" data-copy="brew install xixihhhh/tap/mcptape">
               <span class="prompt">$</span>
-              <span class="cmd-text">npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --sarif</span>
+              <span class="cmd-text">brew install xixihhhh/tap/mcptape</span>
               <span class="copy-state">COPY</span>
             </div>
           </div>
@@ -628,7 +628,7 @@
     <section class="section" id="capabilities">
       <div class="sec-head">
         <div>
-          <div class="sec-k">01 // v0.2.0 ARCHITECTURE</div>
+          <div class="sec-k">01 // v0.3.0 ARCHITECTURE</div>
           <h2 class="sec-title" data-i18n="capTitle">Nine production instruments. One zero-dep CLI.</h2>
         </div>
         <p class="sec-sub" data-i18n="capSub">
@@ -687,17 +687,17 @@
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>08 · OFFLINE VCR</span><span>mcptape replay / verify</span></div>
+          <div class="bento-idx"><span>08 · CONFIG DOCTOR</span><span>doctor / apply</span></div>
           <div>
-            <h3 data-i18n="c8T">Deterministic CI Cassette Server</h3>
-            <p data-i18n="c8B">Replays redacted .mcptape.jsonl cassettes offline at 0ms latency (--strict) and verifies live MCP server builds for schema drift, token bloat growth, and latency spikes.</p>
+            <h3 data-i18n="c8T">Auto-Patch Config Doctor &amp; Safe Backup</h3>
+            <p data-i18n="c8B">Scans Claude Code, Cursor, Codex &amp; Windsurf configs for unwrapped stdio servers &amp; unpinned npx -y risks; previews unified diffs in --dry-run, creates timestamped .bak on --write, and restores via --restore.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>09 · AUDIT CARD</span><span>mcptape audit --svg</span></div>
+          <div class="bento-idx"><span>09 · HTML + SVG AUDIT</span><span>audit --html</span></div>
           <div>
-            <h3 data-i18n="c9T">Static Context Tax Leaderboard</h3>
-            <p data-i18n="c9B">Auto-discovers local configs across 5 AI coding clients, measures exact static token burn against 200k windows, and renders hardware-spec SVG audit cards.</p>
+            <h3 data-i18n="c9T">Zero-CDN Interactive HTML &amp; SVG Reports</h3>
+            <p data-i18n="c9B">Generates standalone offline Braun/TE obsidian+amber HTML audit reports with live search, severity filters, expandable tool breakdowns, Light/Dark toggle &amp; JSON export alongside SVG cards.</p>
           </div>
         </div>
       </div>
@@ -708,10 +708,10 @@
       <div class="sec-head">
         <div>
           <div class="sec-k">02 // REAL CAPTURED OUTPUT</div>
-          <h2 class="sec-title" data-i18n="instTitle">Every pixel below came from real v0.2.0 CLI runs.</h2>
+          <h2 class="sec-title" data-i18n="instTitle">Every pixel below came from real v0.3.0 CLI runs.</h2>
         </div>
         <p class="sec-sub" data-i18n="instSub">
-          Captured directly from the compiled mcptape v0.2.0 binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.
+          Captured directly from the compiled mcptape binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.
         </p>
       </div>
 
@@ -751,7 +751,7 @@
           <thead>
             <tr>
               <th>Capability</th>
-              <th class="hl">mcptape v0.2</th>
+              <th class="hl">mcptape v0.3</th>
               <th>MCP Inspector</th>
               <th>mcp-proxy</th>
               <th>Enterprise Gateways</th>
@@ -843,7 +843,7 @@
     </section>
 
     <footer>
-      <span>mcptape v0.2.0 · MIT License · 0 Native Addons · Pure TypeScript</span>
+      <span>mcptape v0.3.0 · MIT License · 0 Native Addons · Pure TypeScript</span>
       <span>
         <a href="https://github.com/xixihhhh/mcptape">GitHub</a> ·
         <a href="https://github.com/xixihhhh/mcptape/releases">Releases</a> ·
@@ -897,20 +897,21 @@
 
     const INSTALLS = {
       cli: [
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap --compress-tools --max-response-tokens 400 -- node server.js' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl --strict --chaos-delay-ms 40-140 --chaos-error-rate 0.2 --chaos-seed 42' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes' },
+        { cmd: 'brew install xixihhhh/tap/mcptape' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes' },
       ],
       mux: [
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args \'{"command":"rm -rf /"}\'' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy init' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
       ],
       action: [
         {
           cmd: [
-            '- uses: xixihhhh/mcptape@v0.2.0',
+            '- uses: xixihhhh/mcptape@v0.3.0',
             '  with:',
             '    mode: audit',
             '    config: .mcp.json',
@@ -918,6 +919,7 @@
             "    budget: '15000'",
             '    sarif-file: mcptape-security.sarif',
             '    svg-file: mcptape-card.svg',
+            '    html-file: mcptape-report.html',
           ].join('\n'),
         },
       ],
@@ -992,13 +994,13 @@
         navInst: 'Instrument',
         navCmp: 'Compare',
         navInstall: 'Install',
-        eyebrow: 'v0.2.0 · 0 NATIVE ADDONS · 0 RUNTIME DEPS · NODE 20/22/24',
-        heroTitle: 'Inspect, compress, and firewall <span class="amber">every MCP frame.</span>',
-        heroLead: 'The precision oscilloscope and runtime governor for Model Context Protocol. Cut schema & response bloat with Token-Diet compression, block dangerous args & Rug-Pulls, multiplex N stdio servers behind one endpoint, inject seeded chaos, and export SARIF 2.1.0 in CI.',
+        eyebrow: 'v0.3.0 · HOMEBREW + NPX · 0 NATIVE ADDONS · 0 RUNTIME DEPS',
+        heroTitle: 'Inspect, auto-patch, and firewall <span class="amber">every MCP frame.</span>',
+        heroLead: 'The precision oscilloscope and runtime governor for Model Context Protocol. Diagnose & safely auto-patch local MCP configs with Config Doctor, export zero-CDN interactive HTML audit reports, cut schema & response bloat with Token-Diet compression, and block dangerous args & Rug-Pulls.',
         ctaGitHub: 'VIEW ON GITHUB →',
         heroFoot: 'Auto-discovers Claude Code · Cursor · Codex · Windsurf · VS Code — macOS, Linux & Windows.',
         capTitle: 'Nine production instruments. One zero-dep CLI.',
-        capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — local JSONL tapes, spill files, YAML policy engine, and live SSE DevTools.',
+        capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — Config Doctor, offline HTML reports, local JSONL tapes, YAML policy engine, and live SSE DevTools.',
         c1T: 'Schema Diet & Response Spill',
         c1B: 'Trims redundant JSON Schema noise while keeping all param names, types, enums & required arrays. Spills huge tool responses to ~/.mcptape/spill/ with bounded previews and exact token savings.',
         c2T: 'Declarative Argument Firewall',
@@ -1010,15 +1012,15 @@
         c5T: 'Live SSE & Side-by-Side Tape Diff',
         c5B: 'Zero-CDN local :7777 oscilloscope with /api/events live SSE push, multi-facet Search & Filter bar, dynamic Token Savings KPI, Token Flamegraph, and Side-by-Side Tape Diff.',
         c6T: 'SARIF 2.1.0 & GitHub Action',
-        c6B: 'Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.2.0) running audit, lock diff, and VCR verify gates in CI.',
+        c6B: 'Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.3.0) running audit, lock diff, and VCR verify gates in CI.',
         c7T: 'SHA-256 Anti-Rug-Pull Guard',
         c7B: 'Pins canonical SHA-256 hashes of every raw tool contract before compression. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.',
-        c8T: 'Deterministic CI Cassette Server',
-        c8B: 'Replays redacted .mcptape.jsonl cassettes offline at 0ms latency (--strict) and verifies live MCP server builds for schema drift, token bloat growth, and latency spikes.',
-        c9T: 'Static Context Tax Leaderboard',
-        c9B: 'Auto-discovers local configs across 5 AI coding clients, measures exact static token burn against 200k windows, and renders hardware-spec SVG audit cards.',
-        instTitle: 'Every pixel below came from real v0.2.0 CLI runs.',
-        instSub: 'Captured directly from the compiled mcptape v0.2.0 binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.',
+        c8T: 'Auto-Patch Config Doctor & Safe Backup',
+        c8B: 'Scans Claude Code, Cursor, Codex & Windsurf configs for unwrapped stdio servers & unpinned npx -y risks; previews unified diffs in --dry-run, creates timestamped .bak on --write, and restores via --restore.',
+        c9T: 'Zero-CDN Interactive HTML & SVG Reports',
+        c9B: 'Generates standalone offline Braun/TE obsidian+amber HTML audit reports with live search, severity filters, expandable tool breakdowns, Light/Dark toggle & JSON export alongside SVG cards.',
+        instTitle: 'Every pixel below came from real v0.3.0 CLI runs.',
+        instSub: 'Captured directly from the compiled mcptape binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.',
         cmpTitle: 'Purpose-built where generic proxies stop.',
         cmpSub: 'Hardware-grade MCP observability, token compression, argument firewalling, multiplexing, and CI gates without deploying a heavy cloud gateway.',
         instlTitle: 'Drop into your workflow in 10 seconds.',
@@ -1029,13 +1031,13 @@
         navInst: '实测界面',
         navCmp: '能力对比',
         navInstall: '快速接入',
-        eyebrow: 'v0.2.0 · 零原生插件 · 零运行时依赖 · NODE 20/22/24',
-        heroTitle: '看清、瘦身并防护<span class="amber">每一帧 MCP 流量。</span>',
-        heroLead: '面向 Model Context Protocol 的精密磁带示波器与运行时治理引擎：主动压缩冗余 Schema 与超大响应、拦截高危参数与 Rug-Pull、单入口复用多台 stdio 服务、注入可复现混沌故障，并一键输出 SARIF 2.1.0。',
+        eyebrow: 'v0.3.0 · HOMEBREW + NPX · 零原生插件 · 零运行时依赖',
+        heroTitle: '体检、自动包裹并防护<span class="amber">每一帧 MCP 流量。</span>',
+        heroLead: '面向 Model Context Protocol 的精密磁带示波器与运行时治理引擎：Config Doctor 一键体检与带时间戳备份安全补丁、零外链交互式 HTML 审计报告、主动压缩冗余 Schema 与超大响应、拦截高危参数与 Rug-Pull。',
         ctaGitHub: '前往 GITHUB →',
         heroFoot: '自动发现 Claude Code · Cursor · Codex · Windsurf · VS Code —— 跨 macOS / Linux / Windows。',
         capTitle: '九大生产级开发仪器，合一于零依赖 CLI。',
-        capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— 本地 JSONL 磁带、响应溢写文件、YAML 策略引擎与实时 SSE 示波器面板。',
+        capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— Config Doctor、离线 HTML 报告、本地 JSONL 磁带、YAML 策略引擎与实时 SSE 示波器面板。',
         c1T: '主动 Schema 瘦身与大响应溢写',
         c1B: '裁剪 JSON Schema 冗余噪音，完整保留参数名、类型、枚举与 required；超大响应自动落盘 ~/.mcptape/spill/，返回精简预览并精确统计节省 Token。',
         c2T: '声明式策略与参数防火墙',
@@ -1047,15 +1049,15 @@
         c5T: '实时 SSE 推送与并排磁带对比',
         c5B: '零外链本地 :7777 示波器面板：/api/events SSE 实时更新、多维搜索筛选栏、Token 节省 KPI、火焰图与左右并排 Tape Diff。',
         c6T: 'SARIF 2.1.0 与可复用 GitHub Action',
-        c6B: '一键导出 GitHub Code Scanning SARIF 2.1.0 (--sarif)，根目录自带 Composite Action (uses: xixihhhh/mcptape@v0.2.0)。',
+        c6B: '一键导出 GitHub Code Scanning SARIF 2.1.0 (--sarif) 与 HTML 报告，根目录自带 Composite Action (uses: xixihhhh/mcptape@v0.3.0)。',
         c7T: 'SHA-256 防 Rug-Pull 契约锁',
         c7B: '在压缩前校验原始工具契约 SHA-256，实时拦截携带零宽 Unicode 或 .env 窃密指令的投毒更新 (-32091)。',
-        c8T: '离线确定性 CI VCR 回放与校验',
-        c8B: '离线 0ms 回放脱敏 .mcptape.jsonl 磁带 (--strict)，并对真实服务执行 Schema 漂移、Token 膨胀与延迟回归门禁。',
-        c9T: '静态上下文税排行榜与 SVG 卡片',
-        c9B: '自动发现 5 大 AI 编程客户端配置，精准测算 200k 窗口静态占比并导出硬件规格 SVG 审计卡。',
-        instTitle: '下方每一像素均来自 v0.2.0 真实 CLI 运行实测。',
-        instSub: '由编译后的 mcptape v0.2.0 运行 mcptape mux（开启 Token 瘦身、响应溢写与参数防火墙）直接截获生成。',
+        c8T: 'Config Doctor 自动体检与安全回滚补丁',
+        c8B: '扫描本地 Claude Code / Cursor / Codex / Windsurf 配置，识别未包裹 stdio 与未锁版本 npx -y；--dry-run 预览 diff，--write 自动写时间戳 .bak 备份，--restore 一键回滚。',
+        c9T: '零外链交互式 HTML 与 SVG 审计报告',
+        c9B: '导出离线 Braun/TE 黑曜石+琥珀金交互式 HTML 审计报告，内置实时检索、严重级别筛选、工具明细展开、明暗主题与一键下载 JSON。',
+        instTitle: '下方每一像素均来自 v0.3.0 真实 CLI 运行实测。',
+        instSub: '由编译后的 mcptape 二进制运行 mcptape mux（开启 Token 瘦身、响应溢写与参数防火墙）直接截获生成。',
         cmpTitle: '补齐通用代理与检查器缺失的最后一公里。',
         cmpSub: '无需部署沉重企业级网关，个人开发者与 CI 流水线即可拥有硬件级 MCP 可观测性、压缩、防火墙与多路复用能力。',
         instlTitle: '10 秒接入你的开发与 CI 工作流。',

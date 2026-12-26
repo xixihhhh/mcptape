@@ -26,20 +26,27 @@ Coding agents (Claude Code, Cursor, Codex, Windsurf, VS Code) connect to dozens 
 2. **Black-Box Stdio, Rug-Pulls & Dangerous Tool Arguments:** Silent tool-description poisoning (`<IMPORTANT>`, zero-width Unicode `U+200B`, `.env` / `~/.ssh/id_rsa` exfiltration), unpinned `npx -y` supply chains, and unchecked agent arguments (`rm -rf`, `curl | sh`, `DROP TABLE`).
 3. **Multi-Server Sprawl & Flaky CI Testing:** Wiring N stdio servers, testing retry resilience against upstream outages, and reproducing MCP traffic deterministically in CI without burning live API credits.
 
-**`mcptape` v0.2.0** solves all three with **zero native addons** and **zero runtime dependencies** — instant `npx` execution across Node 20/22/24 on macOS, Linux, and Windows.
+**`mcptape` v0.3.0** solves all three with **zero native addons** and **zero runtime dependencies** — instant `brew` or `npx` execution across Node 20/22/24 on macOS, Linux, and Windows.
 
 ---
 
 ## ⚡ 10-Second Quick Start
 
-Audit every MCP server across Claude Code, Cursor, Codex, Windsurf, and VS Code — or run the built-in 4-server demo with SVG + SARIF 2.1.0 output right now:
+Install via Homebrew or run directly from the `v0.3.0` release tarball — diagnose local configs with **Config Doctor**, preview a clean unified diff before auto-patching, or run the built-in 4-server demo with **Interactive Offline HTML + SVG + SARIF 2.1.0** output right now:
 
 ```bash
-# Audit your local MCP setup (auto-discovers Claude Code, Cursor, Codex, Windsurf, VS Code)
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit
+# Install via Homebrew (macOS & Linux)
+brew install xixihhhh/tap/mcptape
 
-# Generate a shareable dark-theme SVG Token Tax Card + GitHub Code Scanning SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape audit --demo --svg docs/assets/token-tax-card.svg --sarif security.sarif
+# Diagnose local Claude Code, Cursor, Codex, Windsurf & VS Code MCP configs
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor
+
+# Preview unified diff (--dry-run), then write timestamped .bak backup & wrap selected servers
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --max-response-tokens 1200
+
+# Generate an Interactive Zero-CDN Offline HTML Report + SVG Token Tax Card + SARIF 2.1.0
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### Real Generated Token Tax & Security Card (`mcptape audit --demo --svg`)
@@ -55,7 +62,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 Inspect live streaming JSON-RPC traffic over `/api/events` SSE, filter frames by query / server / method / status / min-tokens, monitor **Active Token-Diet Savings**, explore **Static Schema Tax vs. Runtime Payload** flamegraphs, inspect Rug-Pull & Argument Firewall intercepts, and compare sessions with **Side-by-Side Tape Diff** — **100% local & offline, zero external CDN dependencies**.
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -65,11 +72,13 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 
 ---
 
-## ✨ Core Capabilities (v0.2.0)
+## ✨ Core Capabilities (v0.3.0)
 
 | Capability | Command | What It Does |
 | --- | --- | --- |
-| **Token Tax, Poisoning & SARIF 2.1.0 Audit** | `mcptape audit` | Auto-discovers MCP client configs, probes `initialize` + `tools/list`, measures static context burn (`%` of 200k window), scans for prompt injection / invisible Unicode / exfiltration / shadow params / broad shell exec / unpinned `npx -y` / >1.5k-token schema bloat, exports `--svg`, `--sarif`, and `--json`. |
+| **Auto-Patch Config Doctor** | `mcptape doctor` / `mcptape apply` | Scans local Claude Code, Cursor, Codex, Windsurf, VS Code, or `--config <path>` MCP files; identifies unwrapped stdio servers & unpinned `npx -y` / `uvx` risks; prints a clean unified diff preview in `--dry-run`; writes timestamped `.mcptape.bak` backups before wrapping selected servers with `mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`; reversible via `mcptape apply --restore <bak>`. |
+| **Interactive Offline HTML Report** | `mcptape audit --html report.html` | Generates a 100% self-contained, zero-CDN HTML token-tax & security posture report matching MCPTape's Braun/TE obsidian (`#09090B`) + amber (`#F59E0B`) aesthetic, with live search, severity filters, sortable expandable tool tables, Light/Dark toggle, and 1-click JSON export. |
+| **Token Tax, Poisoning & SARIF 2.1.0 Audit** | `mcptape audit` | Auto-discovers MCP client configs, probes `initialize` + `tools/list`, measures static context burn (`%` of 200k window), scans for prompt injection / invisible Unicode / exfiltration / shadow params / broad shell exec / unpinned `npx -y` / >1.5k-token schema bloat, exports `--html`, `--svg`, `--sarif`, and `--json`. |
 | **Active Token-Diet Compression & Spill** | `mcptape wrap --compress-tools --max-response-tokens <N>` | Safely trims redundant JSON Schema noise (`examples`, `$comment`, `$schema`, verbose descriptions >180 chars) on `tools/list` while preserving all parameter names, types, enums, and `required` arrays. Spills oversized tool responses to `~/.mcptape/spill/<tape>-<seq>.txt` with a clean bounded preview + pointer + exact `tokensSaved` accounting. |
 | **Declarative Policy & Argument Firewall** | `mcptape policy init` / `test` & `--policy <yaml\|json>` | Zero-dep `mcptape.policy.yaml` / `.json` rules with per-server & per-tool `allow`, `deny`, `readOnly`, sliding-window `maxCallsPerMinute` (`-32094`), `maxResponseBytes` (`-32095`), and regex `denyArgPatterns` blocking `rm -rf`, `curl.*\|.*sh`, `.env`, `id_rsa`, `DROP TABLE` (`-32093`). |
 | **Multi-Server MCP Multiplexer** | `mcptape mux --config <mcp.json>` | Exposes N backend stdio MCP servers behind ONE unified stdio MCP server with deterministic `<server>__<tool>` namespacing, aggregated `tools/list`, transparent `tools/call` routing, unified compression/lock/policy/chaos/tape recording, and clean child shutdown on EOF/SIGTERM. |
@@ -77,7 +86,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 | **Anti-Rug-Pull SHA-256 Contract Lock** | `mcptape lock` / `mcptape diff` | Pins canonical SHA-256 hashes of every tool's `{name, description, inputSchema}` into `mcptape.lock.json`. Runs **before** schema compression; blocks tampered/injected tools at runtime (`-32091`) or strips them safely (`--lock-mode strip`), and fails CI on drift. |
 | **Offline CI VCR Server & Verifier** | `mcptape replay` / `mcptape verify` | Deterministic offline stdio MCP VCR server from redacted `.mcptape.jsonl` cassettes (`--strict`, exact/normalized matching, `--chaos-*`) plus live CI regression verifier (`--max-token-growth`, `--max-latency-ms`). |
 | **Live SSE DevTools & Side-by-Side Diff** | `mcptape ui` | Local `:7777` oscilloscope with `/api/events` SSE live push, Search & Filter bar, Token Savings KPI, Token Flamegraph, Side-by-Side Tape Diff (`/api/tape-diff`), Light/Dark themes, and 1-Click Redacted Cassette export. |
-| **Reusable Composite GitHub Action** | `uses: xixihhhh/mcptape@v0.2.0` | Drop-in CI gate supporting `audit` (with SARIF 2.1.0 + SVG + token budget), `diff`, and `verify` modes. |
+| **Reusable Composite GitHub Action** | `uses: xixihhhh/mcptape@v0.3.0` | Drop-in CI gate supporting `audit` (with HTML + SARIF 2.1.0 + SVG + token budget), `diff`, and `verify` modes. |
 
 ---
 
@@ -107,13 +116,33 @@ Claude Code / Cursor / Codex / CI Runner
 
 ---
 
+## 🩺 Auto-Patch Config Doctor (`mcptape doctor` & `mcptape apply`)
+
+Find every unguarded stdio server and unpinned `npx -y` / `uvx` supply-chain risk across Claude Code, Cursor, Codex, Windsurf, and VS Code — then patch safely with unified diff previews and timestamped backups:
+
+```bash
+# 1. Diagnose all local MCP configs (or pass --config path/to/.mcp.json)
+mcptape doctor
+
+# 2. Preview clean unified diff without modifying any file (--dry-run is the default)
+mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml
+
+# 3. Create timestamped .mcptape.bak backup and wrap selected (or all) stdio servers
+mcptape apply --write --config .mcp.json --servers github,filesystem --max-response-tokens 1200 --policy mcptape.policy.yaml
+
+# 4. Roll back instantaneously from any timestamped backup
+mcptape apply --restore .mcp.json.20261226-150000.mcptape.bak
+```
+
+---
+
 ## 🥗 Active Token-Diet Compression (`--compress-tools` & `--max-response-tokens`)
 
 Cut both **static schema overhead** and **oversized runtime payloads** without breaking tool contracts:
 
 ```bash
 # 1. Trim verbose schema noise on tools/list + spill responses >350 tokens to ~/.mcptape/spill/
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape wrap \
   --compress-tools \
   --max-response-tokens 350 \
   -- node examples/demo-mcp-server.mjs --profile github --bloat
@@ -129,10 +158,10 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mc
 
 ```bash
 # Scaffold a production-ready policy file
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy init
 
 # Dry-run verify dangerous arguments, rate limits, or response byte caps
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
@@ -176,7 +205,7 @@ JSON-RPC intercept error codes:
 Consolidate all your stdio MCP servers behind **one** governed stdio endpoint with deterministic `<server>__<tool>` namespacing:
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
@@ -193,14 +222,14 @@ Stress-test how your agent handles slow tools, rate limits, and 503/504 errors d
 
 ```bash
 # Live proxy with deterministic seeded chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape wrap \
   --chaos-delay-ms 80-350 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42 \
   -- node examples/demo-mcp-server.mjs --profile github
 
 # Deterministic offline VCR replay with chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.2.0/mcptape-0.2.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-150 \
   --chaos-error-rate 0.2 \
   --chaos-seed 42
@@ -226,8 +255,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Audit MCP Token Budget & Export SARIF 2.1.0
-        uses: xixihhhh/mcptape@v0.2.0
+      - name: Audit MCP Token Budget & Export SARIF 2.1.0 + HTML Report
+        uses: xixihhhh/mcptape@v0.3.0
         with:
           mode: audit
           config: .mcp.json
@@ -235,6 +264,7 @@ jobs:
           budget: '15000'
           sarif-file: mcptape-security.sarif
           svg-file: mcptape-card.svg
+          html-file: mcptape-report.html
 
       - name: Upload SARIF to GitHub Code Scanning
         if: always()
@@ -269,7 +299,7 @@ npm install
 npm run typecheck && npm run build && npm test
 ```
 
-All core engines (`runAudit`, `renderAuditSarif`, `compressToolsList`, `spillOversizedResponse`, `PolicyEngine`, `parsePolicyText`, `ChaosEngine`, `runMuxCommand`, `scanToolSecurity`, `redactPayload`, `hashToolContract`, `diffServerAgainstLock`, `loadCassette`, `computeSideBySideTapeDiff`, `renderAuditCardSvg`) are exported as typed ESM modules from `mcptape`.
+All core engines (`runAudit`, `renderAuditHtmlReport`, `renderAuditSarif`, `runDoctor`, `planAndApplyPatches`, `computeUnifiedDiff`, `compressToolsList`, `spillOversizedResponse`, `PolicyEngine`, `parsePolicyText`, `ChaosEngine`, `runMuxCommand`, `scanToolSecurity`, `redactPayload`, `hashToolContract`, `diffServerAgainstLock`, `loadCassette`, `computeSideBySideTapeDiff`, `renderAuditCardSvg`) are exported as typed ESM modules from `mcptape`.
 
 ## License
 

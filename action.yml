@@ -39,6 +39,10 @@ inputs:
     description: 'Output path for shareable Token Tax & Security Audit SVG card'
     required: false
     default: ''
+  html-file:
+    description: 'Output path for self-contained offline interactive HTML audit report'
+    required: false
+    default: ''
   lock-file:
     description: 'Path to mcptape.lock.json for diff mode'
     required: false
@@ -71,6 +75,9 @@ outputs:
   svg-file:
     description: 'Path to generated SVG audit card (when requested)'
     value: ${{ steps.run-mcptape.outputs.svg-file }}
+  html-file:
+    description: 'Path to generated offline interactive HTML audit report (when requested)'
+    value: ${{ steps.run-mcptape.outputs.html-file }}
   static-tokens:
     description: 'Total static MCP tokens discovered in audit mode'
     value: ${{ steps.run-mcptape.outputs.static-tokens }}
@@ -109,6 +116,7 @@ runs:
         INPUT_BUDGET: ${{ inputs.budget }}
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_SVG_FILE: ${{ inputs.svg-file }}
+        INPUT_HTML_FILE: ${{ inputs.html-file }}
         INPUT_LOCK_FILE: ${{ inputs.lock-file }}
         INPUT_TAPE_FILE: ${{ inputs.tape-file }}
         INPUT_COMMAND: ${{ inputs.command }}
@@ -126,6 +134,7 @@ runs:
           if [ -n "$INPUT_BUDGET" ]; then ARGS+=("--budget" "$INPUT_BUDGET"); fi
           if [ -n "$INPUT_SARIF_FILE" ]; then ARGS+=("--sarif" "$INPUT_SARIF_FILE"); fi
           if [ -n "$INPUT_SVG_FILE" ]; then ARGS+=("--svg" "$INPUT_SVG_FILE"); fi
+          if [ -n "$INPUT_HTML_FILE" ]; then ARGS+=("--html" "$INPUT_HTML_FILE"); fi
 
           TMP_JSON="./.mcptape-action-audit.json"
           set +e
@@ -143,6 +152,7 @@ runs:
               fs.appendFileSync(out, `total-findings=${report.totals.totalFindings}\n`);
               if (process.env.INPUT_SARIF_FILE) fs.appendFileSync(out, `sarif-file=${process.env.INPUT_SARIF_FILE}\n`);
               if (process.env.INPUT_SVG_FILE) fs.appendFileSync(out, `svg-file=${process.env.INPUT_SVG_FILE}\n`);
+              if (process.env.INPUT_HTML_FILE) fs.appendFileSync(out, `html-file=${process.env.INPUT_HTML_FILE}\n`);
             }
             const summary = process.env.GITHUB_STEP_SUMMARY;
             if (summary) {

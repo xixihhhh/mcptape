@@ -4,6 +4,7 @@ import { startHttpProxyServer } from './commands/proxy.js';
 import { runDiffCommand, runLockCommand } from './commands/lock.js';
 import { runReplayCommand, runVerifyCommand } from './commands/replay.js';
 import { runInjectCommand, runRestoreCommand } from './commands/inject.js';
+import { runApplyCommand, runDoctorCommand } from './commands/doctor.js';
 import { runPolicyInitCommand, runPolicyTestCommand } from './commands/policy.js';
 import { runMuxCommand } from './commands/mux.js';
 import { startUiServer } from './commands/ui.js';
@@ -20,7 +21,9 @@ ${ansi.bold('USAGE')}
   mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
 
 ${ansi.bold('COMMANDS')}
-  ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif
+  ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif / --html
+  ${ansi.cyan('doctor')}                      Scan Claude Code / Cursor / Codex / Windsurf configs for unwrapped & unpinned risks
+  ${ansi.cyan('apply')} [--dry-run|--write]   Auto-patch MCP JSON configs with diff preview, timestamped .bak & --restore <bak>
   ${ansi.cyan('wrap')} -- <cmd> [args...]     Transparent stdio MITM proxy + Token-Diet compression + policy + chaos + lock
   ${ansi.cyan('mux')} --config <mcp.json>     Multiplex multiple stdio MCP servers behind ONE unified stdio MCP server
   ${ansi.cyan('policy')} <init|test>          Generate or test declarative mcptape.policy.yaml/.json firewall rules
@@ -34,7 +37,9 @@ ${ansi.bold('COMMANDS')}
   ${ansi.cyan('restore')} <config.json>       Restore .mcp.json from backup or unwrap mcptape entries
 
 ${ansi.bold('QUICK START')}
-  $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif
+  $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif --html report.html
+  $ mcptape doctor && mcptape apply --dry-run
+  $ mcptape apply --write --compress-tools --max-response-tokens 1200 --policy mcptape.policy.yaml
   $ mcptape policy init && mcptape policy test --policy mcptape.policy.yaml --server workspace-shell --tool run_command --args '{"command":"rm -rf /"}'
   $ mcptape wrap --compress-tools --max-response-tokens 600 --policy mcptape.policy.yaml -- node examples/demo-mcp-server.mjs
   $ mcptape mux --config examples/demo-mcp.json --compress-tools
@@ -56,6 +61,7 @@ const VALUE_FLAGS = new Set([
   '-c',
   '--svg',
   '--sarif',
+  '--html',
   '--timeout',
   '--context-window',
   '--budget',
@@ -66,6 +72,7 @@ const VALUE_FLAGS = new Set([
   '--lock-mode',
   '--policy',
   '--server',
+  '--servers',
   '--tool',
   '--args',
   '--calls',
@@ -89,6 +96,7 @@ const VALUE_FLAGS = new Set([
   '--max-token-growth',
   '--max-latency-ms',
   '--runner',
+  '--restore',
 ]);
 
 function parseArgs(argv: string[]): ParsedCliArgs {
@@ -214,9 +222,46 @@ async function main(): Promise<void> {
           contextWindow: parseIntFlag(parsed, '--context-window'),
           svgPath: getFlag(parsed, '--svg'),
           sarifPath: getFlag(parsed, '--sarif'),
+          htmlPath: getFlag(parsed, '--html'),
           json: hasBool(parsed, '--json'),
           strict: hasBool(parsed, '--strict'),
           budget: parseIntFlag(parsed, '--budget'),
+        });
+        process.exit(code);
+      }
+
+      case 'doctor': {
+        const configPaths = getFlagList(parsed, '--config', '-c');
+        if (parsed.positionals.length > 0) {
+          configPaths.push(...parsed.positionals);
+        }
+        const code = runDoctorCommand({
+          configPaths,
+          json: hasBool(parsed, '--json'),
+          strict: hasBool(parsed, '--strict'),
+        });
+        process.exit(code);
+      }
+
+      case 'apply': {
+        const configPaths = getFlagList(parsed, '--config', '-c');
+        if (parsed.positionals.length > 0) {
+          configPaths.push(...parsed.positionals);
+        }
+        const restorePath = getFlag(parsed, '--restore');
+        const write = hasBool(parsed, '--write', '--apply') && !hasBool(parsed, '--dry-run');
+        const code = runApplyCommand({
+          configPaths,
+          write,
+          servers: getFlagList(parsed, '--servers', '--server'),
+          compressTools: !hasBool(parsed, '--no-compress-tools'),
+          maxResponseTokens: parseIntFlag(parsed, '--max-response-tokens'),
+          policyPath: getFlag(parsed, '--policy'),
+          lockPath: getFlag(parsed, '--lock'),
+          readOnly: hasBool(parsed, '--read-only'),
+          runner: getFlag(parsed, '--runner'),
+          restorePath,
+          json: hasBool(parsed, '--json'),
         });
         process.exit(code);
       }

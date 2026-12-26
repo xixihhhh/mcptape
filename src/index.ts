@@ -71,7 +71,26 @@ export {
 } from './core/discovery.js';
 export { probeMcpServer, probeStdioServer, probeHttpServer, parseSseJsonRpcResponses } from './core/probe.js';
 export { renderAuditCardSvg } from './core/svg.js';
+export { renderAuditHtmlReport } from './core/html-report.js';
 export { runAudit, formatAuditTerminalReport } from './commands/audit.js';
+export {
+  runDoctor,
+  formatDoctorTerminalReport,
+  runDoctorCommand,
+  planAndApplyPatches,
+  runApplyCommand,
+  computeUnifiedDiff,
+  createTimestampedBackupPath,
+  inferOriginalConfigPathFromBackup,
+  isWrappedWithMcptape,
+  type DoctorReport,
+  type DoctorIssue,
+  type DoctorServerDiagnosis,
+  type DoctorFileDiagnosis,
+  type ApplyOptions,
+  type ApplyResult,
+  type ApplyFilePlan,
+} from './commands/doctor.js';
 export { runPolicyInitCommand, runPolicyTestCommand } from './commands/policy.js';
 export { runMuxCommand, formatNamespacedToolName, parseNamespacedToolName } from './commands/mux.js';
 export { loadCassette, runReplayCommand, runVerifyCommand } from './commands/replay.js';
