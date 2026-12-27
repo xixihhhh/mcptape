@@ -10,7 +10,7 @@ import type {
   TapeRecord,
 } from '../types.js';
 import { estimateJsonTokens, estimateToolTokens } from './tokens.js';
-import { redactPayload } from './redact.js';
+import { redactPayload, redactString, type CustomRule } from './redact.js';
 
 export function getDefaultTapeDir(): string {
   const custom = process.env.MCPTAPE_HOME;
@@ -42,6 +42,18 @@ export function createDefaultTapePath(serverName: string, tapeDir = getDefaultTa
   return path.join(tapeDir, `${stamp}-${slug}-${suffix}.mcptape.jsonl`);
 }
 
+/** Keep protocol metadata intact even for broad (e.g. digit-matching) profiles. */
+export function redactRecord(record: TapeRecord, rules: readonly CustomRule[] = []): TapeRecord {
+  const { seq, timestamp, kind, direction, sessionId, method, ...data } = record;
+  const cleaned = redactPayload(data, rules);
+  return {
+    seq, timestamp, kind, direction, sessionId, method,
+    ...cleaned.value,
+    redacted: record.redacted || cleaned.redacted || undefined,
+    redactionCount: ((record.redactionCount ?? 0) + cleaned.count) || undefined,
+  };
+}
+
 export class TapeWriter {
   public readonly filePath: string;
   public readonly sessionId: string;
@@ -52,6 +64,7 @@ export class TapeWriter {
   private fd: number;
   private closed = false;
   private readonly redactEnabled: boolean;
+  private readonly rules: readonly CustomRule[];
   private readonly updateIndexDir?: string;
 
   // Running summary counters
@@ -79,11 +92,13 @@ export class TapeWriter {
     serverName: string;
     transport: 'stdio' | 'http';
     redact?: boolean;
+    rules?: readonly CustomRule[];
     sessionId?: string;
     tapeDir?: string;
     updateIndex?: boolean;
   }) {
-    this.serverName = opts.serverName;
+    this.rules = opts.rules ?? [];
+    this.serverName = opts.redact === false ? opts.serverName : redactString(opts.serverName, this.rules).value;
     this.transport = opts.transport;
     this.sessionId = opts.sessionId ?? createSessionId();
     this.startedAt = new Date().toISOString();
@@ -92,9 +107,9 @@ export class TapeWriter {
     const dir = opts.tapeDir ?? getDefaultTapeDir();
     this.filePath = opts.filePath
       ? path.resolve(opts.filePath)
-      : createDefaultTapePath(opts.serverName, dir);
+      : createDefaultTapePath(this.serverName, dir);
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-    this.fd = fs.openSync(this.filePath, 'a');
+    this.fd = fs.openSync(this.filePath, 'a', 0o600);
     if (opts.updateIndex !== false) {
       this.updateIndexDir = path.dirname(this.filePath);
     }
@@ -102,40 +117,14 @@ export class TapeWriter {
 
   public append(partial: Omit<TapeRecord, 'seq' | 'timestamp' | 'sessionId' | 'serverName'>): TapeRecord {
     this.seq += 1;
-    let payload = partial.payload;
-    let redacted = partial.redacted ?? false;
-    let redactionCount = partial.redactionCount ?? 0;
-
-    if (this.redactEnabled && payload !== undefined) {
-      const res = redactPayload(payload);
-      payload = res.value;
-      if (res.redacted) {
-        redacted = true;
-        redactionCount += res.count;
-      }
-    }
-
-    let stderrLines = partial.stderrLines;
-    if (this.redactEnabled && stderrLines && stderrLines.length > 0) {
-      const res = redactPayload(stderrLines);
-      stderrLines = res.value;
-      if (res.redacted) {
-        redacted = true;
-        redactionCount += res.count;
-      }
-    }
-
-    const record: TapeRecord = {
+    const raw: TapeRecord = {
       seq: this.seq,
       timestamp: new Date().toISOString(),
       sessionId: this.sessionId,
       serverName: this.serverName,
       ...partial,
-      payload,
-      stderrLines,
-      redacted: redacted || undefined,
-      redactionCount: redactionCount > 0 ? redactionCount : undefined,
     };
+    const record = this.redactEnabled ? redactRecord(raw, this.rules) : raw;
 
     // Update running stats
     if (record.kind === 'rpc_request') {
@@ -221,19 +210,37 @@ export class TapeWriter {
   }
 }
 
-export function readTapeRecords(filePath: string): TapeRecord[] {
-  const abs = path.resolve(filePath);
-  const content = fs.readFileSync(abs, 'utf8');
+export function readTapeRecords(filePath: string, strict = false): TapeRecord[] {
+  const content = fs.readFileSync(path.resolve(filePath), 'utf8').trim();
   const records: TapeRecord[] = [];
-  for (const line of content.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      records.push(JSON.parse(trimmed) as TapeRecord);
-    } catch {
-      // Skip malformed partial trailing lines
+  const accept = (item: unknown, index: number) => {
+    if (item && typeof item === 'object' && typeof (item as TapeRecord).kind === 'string') {
+      records.push(item as TapeRecord);
+    } else if (strict) {
+      throw new Error(`Invalid tape record ${index + 1}. Expected an object with a kind.`);
+    }
+  };
+  let doc: unknown;
+  try { doc = JSON.parse(content); } catch { /* JSONL below */ }
+  const entries = Array.isArray(doc) ? doc : (doc as { records?: unknown } | null)?.records;
+  if (Array.isArray(entries)) {
+    entries.forEach(accept);
+  } else if (doc !== undefined) {
+    accept(doc, 0);
+  } else {
+    for (const [i, line] of content.split(/\r?\n/).entries()) {
+      if (!line.trim()) continue;
+      let value: unknown;
+      try { value = JSON.parse(line); }
+      catch {
+        // Live UI readers may encounter an incomplete final write.
+        if (strict) throw new Error(`Invalid tape JSON at line ${i + 1}. Finish recording before exporting.`);
+        continue;
+      }
+      accept(value, i);
     }
   }
+  if (strict && !records.length) throw new Error('The tape contains no records.');
   return records;
 }
 

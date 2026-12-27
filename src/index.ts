@@ -1,4 +1,6 @@
 export * from './types.js';
+export { exportOtlp, type OtlpTraces } from './core/otlp.js';
+export { diffPrefix, formatPrefixDiff, type PrefixChange } from './core/prefix.js';
 export { MCPTAPE_VERSION } from './version.js';
 export {
   JsonRpcFrameParser,
@@ -12,7 +14,8 @@ export {
   estimateToolTokens,
   percentOfContextWindow,
 } from './core/tokens.js';
-export { redactString, redactPayload } from './core/redact.js';
+export { compileRedactionRules, loadRedactionConfig } from './core/redaction-config.js';
+export { redactString, redactPayload, type CustomRule } from './core/redact.js';
 export {
   scanToolSecurity,
   scanServerConfigSecurity,

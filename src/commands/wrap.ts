@@ -23,6 +23,8 @@ import {
 import { estimateJsonTokens } from '../core/tokens.js';
 import { scanToolSecurity } from '../core/security.js';
 import { diffServerAgainstLock, readLockfile } from '../core/lockfile.js';
+import { redactString, type CustomRule } from '../core/redact.js';
+import { readStderrLines } from '../core/stderr-lines.js';
 import { TapeWriter } from '../core/tape.js';
 import { compressToolsList, spillOversizedResponse } from '../core/compress.js';
 import { PolicyEngine, loadPolicyFile, POLICY_TOOL_BLOCK_CODE } from '../core/policy.js';
@@ -36,6 +38,7 @@ export interface WrapOptions {
   outPath?: string;
   tapeDir?: string;
   redact?: boolean;
+  rules?: readonly CustomRule[];
   lockPath?: string;
   lockMode?: LockEnforcementMode;
   policy: FirewallPolicy;
@@ -94,11 +97,12 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
     serverName,
     transport: 'stdio',
     redact: opts.redact ?? true,
+    rules: opts.rules,
   });
 
   const logStderr = (msg: string) => {
     if (!opts.quiet) {
-      process.stderr.write(`[mcptape] ${msg}\n`);
+      process.stderr.write(`[mcptape] ${redactString(msg, opts.rules).value}\n`);
     }
   };
 
@@ -429,6 +433,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
                   blocked: true,
                   blockReason: alertMsg,
                   securityFindings: lockFindings.length > 0 ? lockFindings : scanFindings,
+                  wireTools: tools,
                   payload: { originalResponse: res, blockedResponse: errResp, diff },
                 });
 
@@ -495,6 +500,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
               blocked: lockViolationRecord.blocked,
               blockReason: lockViolationRecord.blockReason,
               securityFindings: lockViolationRecord.findings,
+              wireTools: tools,
               payload: outRes,
             });
           } else {
@@ -512,6 +518,7 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
               compression: compressionStats,
               isError: isToolError,
               securityFindings: scanFindings.length > 0 ? scanFindings : undefined,
+              wireTools: tools,
               payload: outRes,
             });
           }
@@ -574,6 +581,8 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
             tapeId: writer.tapeId,
             seq: writer.peekNextSeq(),
             spillDir: opts.spillDir,
+            redact: opts.redact,
+            rules: opts.rules,
           });
           if (spilled.spilled) {
             finalRes = spilled.response;
@@ -619,14 +628,14 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
       });
       sendToClient(msg, clientFraming);
     },
-    (raw, err) => {
+    (raw) => {
       // Never leak raw malformed server stdout lines into client JSON-RPC stream; log to stderr & tape
       writer.append({
         kind: 'stderr',
         direction: 'stderr',
         stderrLines: [`[stdout non-json] ${raw}`],
       });
-      logStderr(`Upstream emitted non-JSON on stdout (${err.message}): ${raw.slice(0, 80)}`);
+      logStderr('Upstream emitted invalid JSON. See the redacted tape for details.');
     }
   );
 
@@ -653,21 +662,9 @@ export async function runWrapCommand(opts: WrapOptions): Promise<number> {
     serverParser.push(chunk);
   });
 
-  child.stderr?.on('data', (chunk: Buffer) => {
-    const text = chunk.toString('utf8');
-    // Forward upstream stderr transparently to proxy stderr
-    process.stderr.write(chunk);
-    const lines = text
-      .split(/\r?\n/)
-      .map((l) => l.trimEnd())
-      .filter(Boolean);
-    if (lines.length > 0) {
-      writer.append({
-        kind: 'stderr',
-        direction: 'stderr',
-        stderrLines: lines,
-      });
-    }
+  readStderrLines(child.stderr, line => {
+    const record = writer.append({ kind: 'stderr', direction: 'stderr', stderrLines: [line] });
+    if (!opts.quiet) process.stderr.write(record.stderrLines![0] + '\n');
   });
 
   const handleSignal = async (signal: NodeJS.Signals) => {

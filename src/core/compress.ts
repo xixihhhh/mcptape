@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { redactPayload, type CustomRule } from './redact.js';
 import os from 'node:os';
 import path from 'node:path';
 import type { CompressionStats, JsonRpcResponse, McpToolDefinition } from '../types.js';
@@ -204,6 +205,8 @@ export interface SpillResponseOptions {
   tapeId: string;
   seq: number;
   spillDir?: string;
+  redact?: boolean;
+  rules?: readonly CustomRule[];
 }
 
 export interface SpillResponseResult {
@@ -275,8 +278,9 @@ export function spillOversizedResponse(opts: SpillResponseOptions): SpillRespons
   const fileName = `${sanitizeFilePart(opts.tapeId)}-${opts.seq}.txt`;
   const spillPath = path.join(spillDir, fileName);
 
-  const fullText = extractResponseTextForSpill(opts.response);
-  fs.writeFileSync(spillPath, fullText, 'utf8');
+  const safe = opts.redact === false ? opts.response : redactPayload(opts.response, opts.rules).value;
+  const fullText = extractResponseTextForSpill(safe);
+  fs.writeFileSync(spillPath, fullText, { encoding: 'utf8', mode: 0o600 });
 
   const isErrorFlag =
     opts.response.result &&

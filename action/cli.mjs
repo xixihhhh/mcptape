@@ -11,4 +11,6 @@ registerHooks({
     return next(specifier, context);
   },
 });
+// Do not auto-discover profiles from an untrusted checkout in a composite action.
+process.env.MCPTAPE_ACTION = '1';
 await import('../src/cli.ts');

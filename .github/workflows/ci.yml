@@ -47,6 +47,10 @@ jobs:
         shell: bash
         run: |
           node dist/cli.js --version
+          node dist/cli.js export examples/trace-demo.jsonl --format otlp --redact-config examples/redact.json -o trace.otlp.json
+          node dist/cli.js diff-prefix examples/prefix-a.jsonl examples/prefix-newline.jsonl --json > prefix.json
+          node -e 'const assert = require("node:assert/strict"); const r=require("./prefix.json"); assert.equal(r.first.kind,"newline"); assert.equal(r.billing.usdDelta,null); assert.equal(require("./trace.otlp.json").resourceSpans[0].scopeSpans[0].spans.length,4);'
+          rm -f trace.otlp.json prefix.json
           node dist/cli.js audit --demo --json --svg ./smoke-card.svg --sarif ./smoke-security.sarif > ./smoke-audit.json
           test -s ./smoke-card.svg
           test -s ./smoke-security.sarif

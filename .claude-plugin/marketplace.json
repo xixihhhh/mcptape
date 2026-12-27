@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "plugins": [
     {
       "name": "mcptape",
       "source": "./",
       "description": "Audit MCP static token tax with interactive offline HTML/SVG/SARIF 2.1.0 output, auto-patch MCP configs with doctor/apply, trim schemas & spill huge payloads, enforce declarative YAML argument firewalls, multiplex stdio MCP servers, inject chaos, and run deterministic offline CI VCR tests.",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "skills": ["./skills/mcptape"]
     }
   ]

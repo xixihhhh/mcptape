@@ -26,9 +26,40 @@
 2. **工具投毒（Rug-Pull）与危险参数失控：** 工具描述暗藏提示词注入（`<IMPORTANT>`、零宽 Unicode `U+200B`、窃取 `.env` / `~/.ssh/id_rsa`），或 Agent 误传入 `rm -rf`、`curl | sh`、`DROP TABLE` 等高危参数。
 3. **多服务割裂与 CI 回归困难：** 同时编排多个 stdio MCP Server、压测 Agent 重试韧性，以及在 CI 中零外部 API 费用稳定复现回归测试。
 
-**`mcptape` v0.3.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 支持 **Homebrew 一键安装**与跨 macOS / Linux / Windows、Node 20/22/24 开箱即用。
+**`mcptape` v0.4.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 支持 **Homebrew 一键安装**与跨 macOS / Linux / Windows、Node 20/22/24 开箱即用。
 
 ---
+
+## v0.4.0 链路导出、自定义脱敏和前缀偏移
+
+在源码目录或解压后的发行包目录中，用[合成会话](examples/trace-demo.jsonl)和[脱敏规则](examples/redact.json)直接验证。
+
+```bash
+mcptape export examples/trace-demo.jsonl --format otlp -o trace.otlp.json
+mcptape diff-prefix examples/prefix-a.jsonl examples/prefix-order.jsonl
+mcptape diff-prefix examples/prefix-a.jsonl examples/prefix-newline.jsonl --json
+mcptape audit --demo --redact-config examples/redact.json --html report.html
+
+mcptape record -o session.jsonl --redact-config examples/redact.json -- node examples/demo-mcp-server.mjs
+mcptape replay session.jsonl --strict --redact-config examples/redact.json
+mcptape export session.jsonl --format otlp --redact-config examples/redact.json -o trace.otlp.json
+```
+
+`record` 是 `wrap` 的别名，作为 MCP 客户端的 stdio 命令运行，等待标准输入里的 JSON-RPC 消息。离线回放可重现被拒绝的请求，在线 `verify` 不会重发这些请求。
+
+**自定义规则**可写成数组或 `{"rules":[...]}`，显式文件优先于当前目录的 `.mcptape.redact.json`。CLI 在内置规则后按顺序应用，覆盖录制、回放、导出、审计以及 `proxy`、`mux` 和 `diff-prefix`。隔离运行的 GitHub Action 不自动读取工作区规则。
+
+```json
+[{"name":"internal-key","pattern":"corp_[A-Za-z0-9]{24}","replacement":"[REDACTED:INTERNAL_KEY]"}]
+```
+
+采用随包提供的 RE2JS，引擎全局匹配，可用 `"flags":"i"` 忽略大小写。占位符按原文写入。配置不超过 64 KiB 和 32 条规则，模式与占位符分别限制 512 和 128 字符。拒绝空匹配、重复分组、环视和反向引用。无效配置会在启动上游服务前报错。有配置时不能使用 `--no-redact`。
+
+脱敏面向录制参数、结果、错误、标准错误行、溢写文件、回放结果及审计产物中的字符串值。实时请求仍按原参数传给服务器。避免在字段名和文件路径里存放秘密。不同值若变成同一个占位符，回放时可能匹配同一条记录，分享前请复核。
+
+**OTLP/JSON** 支持 JSONL、JSON 数组及 `{"records":[...]}`。按会话、服务器和带类型的请求 ID 配对，记录工具、耗时、错误码、拦截决定、参数名和类型、请求及响应处理前后的估算 token。无原始参数值或响应正文，不向外发送。通知和未完成的请求不会生成 span。
+
+**前缀诊断**独立保存上游工具线序 `wireTools`，保持锁文件按名称排序。先比较上游与实际交付的 MCP 工具列表，再比较可选的客户端顺序、模板及渲染块。可在记录的 `meta.prefix` 内提供 `clientTools`、`template`、`renderedBlocks` 数组。工具换序样例首差在 `wire-tools` 的第 0 项，尾换行样例首差在 `rendered` 第 1 块、第 10 个 UTF-8 字节，索引均从 0 开始。缺失层会标为不可用。结果仅针对能观测到的脱敏内容，无法证明模型分词或缓存命中。无账单证据，不估算美元差异。
 
 ## ⚡ 10 秒快速体验
 
@@ -37,14 +68,14 @@
 brew install xixihhhh/tap/mcptape
 
 # 配置体检：扫描 Claude Code / Cursor / Codex / Windsurf / VS Code 中未包裹 stdio 与未锁版本 npx -y 风险
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor
 
 # 预览标准 Unified Diff（--dry-run），确认后自动生成带时间戳 .bak 备份并一键包裹
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --max-response-tokens 1200
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --max-response-tokens 1200
 
 # 运行内置 4-Server 演示并同时导出零外链交互式 HTML 报告 + 深色 SVG 审计卡 + SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### 真实生成的 Token 税与安全审计卡片（`mcptape audit --demo --svg`）
@@ -60,7 +91,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 本地离线面板：支持 **`/api/events` SSE 实时推送**、**实时搜索与多维筛选栏**（关键词 / 服务 / 方法 / 状态 / 最小 Token）、**Token 节省 KPI 指标卡**、**静态 vs 运行时火焰图**、**Rug-Pull 与防火墙拦截详情**以及**左右并排磁带对比（Side-by-Side Tape Diff）**。
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -70,7 +101,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ---
 
-## ✨ v0.3.0 核心能力全景
+## ✨ v0.4.0 核心能力全景
 
 | 核心能力 | 命令 | 说明 |
 | --- | --- | --- |
@@ -91,22 +122,22 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ```bash
 # 1. 初始化声明式参数防火墙并演练拦截高危命令（返回 -32093）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy init
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
   --args '{"command":"rm -rf /"}'
 
 # 2. 一键聚合多台 MCP Server + Schema 瘦身 + 超大响应落盘 + 策略防火墙
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
   --max-response-tokens 400
 
 # 3. 带确定性随机种子的混沌测试（验证 Agent 遇到 503/429/延迟尖刺时的重试逻辑）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-200 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42

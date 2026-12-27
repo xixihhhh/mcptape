@@ -24,6 +24,8 @@ import { loadMcpConfigFile } from '../core/discovery.js';
 import { estimateJsonTokens } from '../core/tokens.js';
 import { scanToolSecurity } from '../core/security.js';
 import { diffServerAgainstLock, readLockfile } from '../core/lockfile.js';
+import { redactString, type CustomRule } from '../core/redact.js';
+import { readStderrLines } from '../core/stderr-lines.js';
 import { TapeWriter } from '../core/tape.js';
 import { compressToolsList, spillOversizedResponse } from '../core/compress.js';
 import { PolicyEngine, loadPolicyFile, POLICY_TOOL_BLOCK_CODE } from '../core/policy.js';
@@ -37,6 +39,7 @@ export interface MuxOptions {
   outPath?: string;
   tapeDir?: string;
   redact?: boolean;
+  rules?: readonly CustomRule[];
   lockPath?: string;
   lockMode?: LockEnforcementMode;
   policy: FirewallPolicy;
@@ -102,16 +105,7 @@ class MuxBackend {
     });
 
     this.child.stdout?.on('data', (chunk: Buffer) => parser.push(chunk));
-    this.child.stderr?.on('data', (chunk: Buffer) => {
-      const lines = chunk
-        .toString('utf8')
-        .split(/\r?\n/)
-        .map((l) => l.trimEnd())
-        .filter(Boolean);
-      if (lines.length > 0) {
-        this.onStderr(this.config.name, lines);
-      }
-    });
+    readStderrLines(this.child.stderr, line => this.onStderr(this.config.name, [line]));
 
     this.child.once('error', (err) => {
       for (const p of this.pending.values()) {
@@ -263,11 +257,12 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
     serverName: muxName,
     transport: 'stdio',
     redact: opts.redact ?? true,
+    rules: opts.rules,
   });
 
   const logStderr = (msg: string) => {
     if (!opts.quiet) {
-      process.stderr.write(`[mcptape mux] ${msg}\n`);
+      process.stderr.write(`[mcptape mux] ${redactString(msg, opts.rules).value}\n`);
     }
   };
 
@@ -296,7 +291,7 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
     const backend = new MuxBackend(cfg, (srvName, lines) => {
       if (!opts.quiet) {
         for (const l of lines) {
-          process.stderr.write(`[mcptape mux:${srvName}] ${l}\n`);
+          process.stderr.write(redactString(`[mcptape mux:${srvName}] ${l}\n`, opts.rules).value);
         }
       }
       writer.append({
@@ -415,12 +410,15 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
     });
 
     const aggregatedTools: McpToolDefinition[] = [];
+    // A concurrent list can finish in a different order. Keep each backend's wire order
+    // under its configured position, independent of the sorted client-facing namespace.
+    const wireLists: McpToolDefinition[][] = backends.map(() => []);
     const allScanFindings: SecurityFinding[] = [];
     const lockBlockReasons: string[] = [];
     toolRoutes.clear();
 
     await Promise.all(
-      backends.map(async (backend) => {
+      backends.map(async (backend, position) => {
         try {
           if (!backend.initialized) {
             await backend.ensureInitialized(lastInitParams, timeoutMs);
@@ -438,6 +436,9 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
               : [];
 
           backend.tools = rawTools;
+          wireLists[position] = rawTools.map(tool => ({
+            ...tool, name: formatNamespacedToolName(backend.safePrefix, tool.name),
+          }));
           let allowedTools = rawTools;
 
           for (const t of rawTools) {
@@ -543,6 +544,12 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
           message: `[mcptape mux] ${lockBlockReasons.join(' | ')}`,
         },
       };
+      writer.append({
+        kind: 'rpc_response', direction: 'proxy->client', id: req.id, method: 'tools/list',
+        latencyMs: Date.now() - startedAt, reqBytes, estReqTokens,
+        estResTokens: estimateJsonTokens(errResp), isError: true, blocked: true,
+        wireTools: wireLists.flat(), payload: errResp,
+      });
       sendToClient(errResp, framing);
       return;
     }
@@ -580,6 +587,7 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
       estResTokens,
       tokensSaved: compressionStats?.tokensSaved,
       compression: compressionStats,
+      wireTools: wireLists.flat(),
       securityFindings: allScanFindings.length > 0 ? allScanFindings : undefined,
       payload: res,
     });
@@ -811,6 +819,8 @@ export async function runMuxCommand(opts: MuxOptions): Promise<number> {
           tapeId: writer.tapeId,
           seq: writer.peekNextSeq(),
           spillDir: opts.spillDir,
+          redact: opts.redact,
+          rules: opts.rules,
         });
         if (spilled.spilled) {
           outRes = spilled.response;

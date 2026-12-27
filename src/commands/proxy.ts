@@ -15,6 +15,7 @@ import { estimateJsonTokens } from '../core/tokens.js';
 import { scanToolSecurity } from '../core/security.js';
 import { diffServerAgainstLock, readLockfile } from '../core/lockfile.js';
 import { parseSseJsonRpcResponses } from '../core/probe.js';
+import { redactString, type CustomRule } from '../core/redact.js';
 import { TapeWriter } from '../core/tape.js';
 import { compressToolsList, spillOversizedResponse } from '../core/compress.js';
 import { PolicyEngine, loadPolicyFile, POLICY_TOOL_BLOCK_CODE } from '../core/policy.js';
@@ -28,6 +29,7 @@ export interface HttpProxyOptions {
   outPath?: string;
   tapeDir?: string;
   redact?: boolean;
+  rules?: readonly CustomRule[];
   lockPath?: string;
   lockMode?: LockEnforcementMode;
   policy: FirewallPolicy;
@@ -83,6 +85,7 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
     serverName,
     transport: 'http',
     redact: opts.redact ?? true,
+    rules: opts.rules,
   });
 
   writer.append({
@@ -98,7 +101,7 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
 
   const log = (msg: string) => {
     if (!opts.quiet) {
-      process.stderr.write(`[mcptape proxy] ${msg}\n`);
+      process.stderr.write(`[mcptape proxy] ${redactString(msg, opts.rules).value}\n`);
     }
   };
 
@@ -314,6 +317,7 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
                 blocked: true,
                 blockReason: alertMsg,
                 securityFindings: diff.items.flatMap((i) => i.newFindings),
+                wireTools: tools,
                 payload: { originalResponse: rpcRes, blockedResponse: errResp },
               });
               const out = JSON.stringify(errResp);
@@ -349,6 +353,7 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
             tokensSaved: compressionStats?.tokensSaved,
             compression: compressionStats,
             isError,
+            wireTools: tools,
             securityFindings: findings.length > 0 ? findings : undefined,
             payload: outRpcRes,
           });
@@ -407,6 +412,8 @@ export async function startHttpProxyServer(opts: HttpProxyOptions): Promise<Runn
               tapeId: writer.tapeId,
               seq: writer.peekNextSeq(),
               spillDir: opts.spillDir,
+              redact: opts.redact,
+              rules: opts.rules,
             });
             if (spilled.spilled) {
               outRpcRes = spilled.response;

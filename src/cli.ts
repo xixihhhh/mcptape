@@ -1,3 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { readTapeRecords } from './core/tape.js';
+import { exportOtlp } from './core/otlp.js';
+import { diffPrefix, formatPrefixDiff } from './core/prefix.js';
+import { loadRedactionConfig } from './core/redaction-config.js';
 import { runAuditCommand } from './commands/audit.js';
 import { runWrapCommand } from './commands/wrap.js';
 import { startHttpProxyServer } from './commands/proxy.js';
@@ -21,6 +27,9 @@ ${ansi.bold('USAGE')}
   mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
 
 ${ansi.bold('COMMANDS')}
+  ${ansi.cyan('record')} -o <tape> -- <cmd>   Record a stdio server (alias of wrap)
+  ${ansi.cyan('export')} <tape> --format otlp -o <trace.json>   Export OTLP/JSON spans locally
+  ${ansi.cyan('diff-prefix')} <left> <right>  Locate the first ordered tool or template difference [--json]
   ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif / --html
   ${ansi.cyan('doctor')}                      Scan Claude Code / Cursor / Codex / Windsurf configs for unwrapped & unpinned risks
   ${ansi.cyan('apply')} [--dry-run|--write]   Auto-patch MCP JSON configs with diff preview, timestamped .bak & --restore <bak>
@@ -35,6 +44,10 @@ ${ansi.bold('COMMANDS')}
   ${ansi.cyan('ui')} [tape-dir-or-file]       Launch local zero-CDN Live-SSE DevTools Oscilloscope (http://127.0.0.1:7777)
   ${ansi.cyan('inject')} <config.json>        Safely wrap servers in .mcp.json (--dry-run default, --apply to write)
   ${ansi.cyan('restore')} <config.json>       Restore .mcp.json from backup or unwrap mcptape entries
+
+${ansi.bold('REDACTION')}
+  --redact-config <file.json>   Named RE2 rules for record/wrap, proxy, mux, audit, replay, export & diff-prefix
+                                Defaults to .mcptape.redact.json in the current directory when present.
 
 ${ansi.bold('QUICK START')}
   $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif --html report.html
@@ -57,6 +70,8 @@ interface ParsedCliArgs {
 }
 
 const VALUE_FLAGS = new Set([
+  '--redact-config',
+  '--format',
   '--config',
   '-c',
   '--svg',
@@ -212,9 +227,54 @@ async function main(): Promise<void> {
   }
 
   try {
+    const profile = getFlag(parsed, '--redact-config');
+    const acceptsProfile = ['record','wrap','proxy','mux','replay','audit','export','diff-prefix'].includes(cmd);
+    if (hasBool(parsed, '--redact-config') || (profile !== undefined && (!profile.trim() || profile.startsWith('-')))) {
+      throw new Error('Provide --redact-config <file.json>.');
+    }
+    if (profile && !acceptsProfile) throw new Error('--redact-config is not supported by this command.');
+    const rules = acceptsProfile && (profile || process.env.MCPTAPE_ACTION !== '1')
+      ? await loadRedactionConfig(profile) : [];
+    if (hasBool(parsed, '--no-redact') && rules.length) {
+      throw new Error('Cannot use --no-redact with a redaction profile.');
+    }
     switch (cmd) {
+      case 'export': {
+        const tape = parsed.positionals[0];
+        const out = getFlag(parsed, '--out', '-o');
+        if (!tape || parsed.positionals.length !== 1 || getFlag(parsed, '--format') !== 'otlp' ||
+            hasBool(parsed, '--out', '-o') || out === '') {
+          throw new Error('Usage: mcptape export <tape> --format otlp [-o trace.otlp.json]');
+        }
+        const trace = exportOtlp(readTapeRecords(tape, true), rules);
+        const json = JSON.stringify(trace, null, 2) + '\n';
+        if (out && out !== '-') {
+          const input = fs.statSync(tape);
+          if (fs.existsSync(out)) {
+            const existing = fs.statSync(out);
+            if (existing.dev === input.dev && existing.ino === input.ino) throw new Error('Choose a different output file from the source tape.');
+          }
+          fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+          fs.writeFileSync(out, json, { mode: 0o600 });
+        } else {
+          process.stdout.write(json);
+        }
+        return;
+      }
+
+      case 'diff-prefix': {
+        const [left, right] = parsed.positionals;
+        if (!left || !right || parsed.positionals.length !== 2) {
+          throw new Error('Usage: mcptape diff-prefix <tapeA> <tapeB> [--json]');
+        }
+        const report = diffPrefix(readTapeRecords(left, true), readTapeRecords(right, true), rules);
+        process.stdout.write((hasBool(parsed, '--json') ? JSON.stringify(report, null, 2) : formatPrefixDiff(report)) + '\n');
+        return;
+      }
+
       case 'audit': {
         const code = await runAuditCommand({
+          rules,
           configPaths: getFlagList(parsed, '--config', '-c'),
           demo: hasBool(parsed, '--demo'),
           offline: hasBool(parsed, '--offline'),
@@ -227,7 +287,8 @@ async function main(): Promise<void> {
           strict: hasBool(parsed, '--strict'),
           budget: parseIntFlag(parsed, '--budget'),
         });
-        process.exit(code);
+        process.exitCode = code;
+        return;
       }
 
       case 'doctor': {
@@ -305,6 +366,7 @@ async function main(): Promise<void> {
         process.exit(2);
       }
 
+      case 'record':
       case 'wrap': {
         const command = parsed.passthrough[0] ?? parsed.positionals[0];
         const cmdArgs =
@@ -324,6 +386,7 @@ async function main(): Promise<void> {
           serverName: getFlag(parsed, '--name'),
           outPath: getFlag(parsed, '--out', '-o'),
           tapeDir: getFlag(parsed, '--tape-dir'),
+          rules,
           redact: !hasBool(parsed, '--no-redact'),
           lockPath: getFlag(parsed, '--lock'),
           lockMode,
@@ -361,6 +424,7 @@ async function main(): Promise<void> {
           serverName: getFlag(parsed, '--name'),
           outPath: getFlag(parsed, '--out', '-o'),
           tapeDir: getFlag(parsed, '--tape-dir'),
+          rules,
           redact: !hasBool(parsed, '--no-redact'),
           lockPath: getFlag(parsed, '--lock'),
           lockMode,
@@ -398,6 +462,7 @@ async function main(): Promise<void> {
           serverName: getFlag(parsed, '--name'),
           outPath: getFlag(parsed, '--out', '-o'),
           tapeDir: getFlag(parsed, '--tape-dir'),
+          rules,
           redact: !hasBool(parsed, '--no-redact'),
           lockPath: getFlag(parsed, '--lock'),
           lockMode,
@@ -464,6 +529,7 @@ async function main(): Promise<void> {
         }
         const matchRaw = getFlag(parsed, '--match');
         const code = await runReplayCommand({
+          rules,
           tapePath,
           strict: hasBool(parsed, '--strict'),
           matchMode: matchRaw === 'exact' ? 'exact' : 'normalized',
@@ -472,7 +538,8 @@ async function main(): Promise<void> {
           chaos: parseChaosFlags(parsed),
           quiet: hasBool(parsed, '--quiet', '-q'),
         });
-        process.exit(code);
+        process.exitCode = code;
+        return;
       }
 
       case 'verify': {

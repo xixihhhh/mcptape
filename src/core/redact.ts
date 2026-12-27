@@ -1,3 +1,8 @@
+export interface CustomRule {
+  name: string;
+  apply(input: string, limit: number): { value: string; count: number };
+}
+
 export interface RedactionRule {
   name: string;
   pattern: RegExp;
@@ -82,7 +87,7 @@ export interface RedactionResult<T> {
   count: number;
 }
 
-export function redactString(input: string): RedactionResult<string> {
+export function redactString(input: string, rules: readonly CustomRule[] = []): RedactionResult<string> {
   let out = input;
   let count = 0;
 
@@ -95,6 +100,13 @@ export function redactString(input: string): RedactionResult<string> {
     }
   }
 
+  const limit = Math.max(8192, input.length * 4);
+  for (const rule of rules) {
+    const result = rule.apply(out, limit);
+    out = result.value;
+    count += result.count;
+    if (out.length > limit) return { value: '[REDACTED:LIMIT]', redacted: true, count };
+  }
   return { value: out, redacted: count > 0, count };
 }
 
@@ -102,19 +114,19 @@ export function redactString(input: string): RedactionResult<string> {
  * Recursively scrubs secrets from arbitrary JSON-compatible values before saving tapes
  * or exporting cassettes.
  */
-export function redactPayload<T>(input: T): RedactionResult<T> {
+export function redactPayload<T>(input: T, rules: readonly CustomRule[] = []): RedactionResult<T> {
   let totalCount = 0;
 
   const walk = (val: unknown, keyName?: string): unknown => {
     if (typeof val === 'string') {
       if (keyName && SENSITIVE_KEY_REGEX.test(keyName) && val.length > 0) {
-        if (!val.startsWith('[REDACTED:')) {
+        if (val !== `[REDACTED:${keyName.toUpperCase()}]`) {
           totalCount += 1;
           return `[REDACTED:${keyName.toUpperCase()}]`;
         }
         return val;
       }
-      const res = redactString(val);
+      const res = redactString(val, rules);
       totalCount += res.count;
       return res.value;
     }
@@ -125,11 +137,7 @@ export function redactPayload<T>(input: T): RedactionResult<T> {
 
     if (val && typeof val === 'object') {
       const record = val as Record<string, unknown>;
-      const cloned: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(record)) {
-        cloned[k] = walk(v, k);
-      }
-      return cloned;
+      return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, walk(v, k)]));
     }
 
     return val;

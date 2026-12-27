@@ -12,7 +12,8 @@ import {
   isJsonRpcRequest,
   serializeJsonRpcFrame,
 } from '../core/framing.js';
-import { readTapeRecords } from '../core/tape.js';
+import { redactPayload, type CustomRule } from '../core/redact.js';
+import { readTapeRecords, redactRecord } from '../core/tape.js';
 import { canonicalHash, canonicalJson, normalizeArgsForMatch } from '../utils/canonical.js';
 import { buildLockedServerEntry, diffServerAgainstLock } from '../core/lockfile.js';
 import { estimateJsonTokens } from '../core/tokens.js';
@@ -46,8 +47,22 @@ export interface CassetteIndex {
 /**
  * Compiles a `.mcptape.jsonl` cassette into an in-memory deterministic replay index.
  */
-export function loadCassette(tapePath: string): CassetteIndex {
-  const records: TapeRecord[] = readTapeRecords(tapePath);
+export function loadCassette(
+  tapePath: string,
+  rules?: readonly CustomRule[],
+  replayBlocked = false
+): CassetteIndex {
+  const records: TapeRecord[] = readTapeRecords(tapePath).flatMap(raw => {
+    const rec = rules ? redactRecord(raw, rules) : raw;
+    if (rec.kind !== 'policy_block') return [rec];
+    // A recorded rejection is useful for offline simulation only. Never send a denied call upstream.
+    if (!replayBlocked) return [];
+    const body = rec.payload as { request?: JsonRpcRequest; response?: JsonRpcResponse };
+    if (!body?.response) return [];
+    const pair: TapeRecord[] = [{ ...rec, kind: 'rpc_response', payload: body.response }];
+    if (body.request) pair.unshift({ ...rec, kind: 'rpc_request', payload: body.request });
+    return pair;
+  });
   const reqById = new Map<string, TapeRecord>();
   const toolCalls: RecordedCallEntry[] = [];
   const otherCalls = new Map<string, RecordedCallEntry[]>();
@@ -61,14 +76,16 @@ export function loadCassette(tapePath: string): CassetteIndex {
 
   for (const rec of records) {
     if (rec.serverName) serverName = rec.serverName;
+    const idKey = JSON.stringify([rec.sessionId, rec.serverName, rec.id]);
 
     if (rec.kind === 'rpc_request' && rec.id !== undefined) {
-      reqById.set(JSON.stringify(rec.id), rec);
+      reqById.set(idKey, rec);
       continue;
     }
 
     if (rec.kind === 'rpc_response' && rec.id !== undefined) {
-      const reqRec = reqById.get(JSON.stringify(rec.id));
+      const reqRec = reqById.get(idKey);
+      reqById.delete(idKey);
       const reqPayload = (reqRec?.payload ?? {
         jsonrpc: '2.0',
         id: rec.id,
@@ -134,6 +151,7 @@ export function loadCassette(tapePath: string): CassetteIndex {
 }
 
 export interface ReplayOptions {
+  rules?: readonly CustomRule[];
   tapePath: string;
   strict?: boolean;
   matchMode?: 'exact' | 'normalized';
@@ -150,7 +168,7 @@ export interface ReplayOptions {
  * ZERO stdout pollution — all diagnostics go strictly to stderr.
  */
 export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
-  const cassette = loadCassette(opts.tapePath);
+  const cassette = loadCassette(opts.tapePath, opts.rules ?? [], true);
   const matchMode = opts.strict ? 'exact' : opts.matchMode ?? 'normalized';
   const chaosEngine = createChaosEngine(opts.chaos);
   const consumedIndices = new Set<number>();
@@ -251,11 +269,11 @@ export async function runReplayCommand(opts: ReplayOptions): Promise<number> {
   const parser = new JsonRpcFrameParser((frame) => {
     const msg = frame.message;
     if (!isJsonRpcRequest(msg)) return;
-    const req = msg as JsonRpcRequest;
+    const req = redactPayload(msg as JsonRpcRequest, opts.rules).value;
 
     // Notifications require no response
     if (req.id === undefined) return;
-    const reqId = req.id;
+    const reqId = (msg as JsonRpcRequest).id!;
 
     if (req.method === 'initialize') {
       const initTpl: JsonRpcResponse = cassette.initializeResponse ?? {

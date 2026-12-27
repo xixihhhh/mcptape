@@ -30,6 +30,8 @@ jobs:
 
       - name: Typecheck, Build & Test
         run: |
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+          npm audit --audit-level=low
           npm run typecheck
           npm run build
           npm test
@@ -39,6 +41,7 @@ jobs:
         run: |
           TARBALL=$(npm pack --silent | tail -n 1)
           echo "tarball=${TARBALL}" >> "$GITHUB_OUTPUT"
+          sha256sum "${TARBALL}" > "${TARBALL}.sha256"
           ls -lh "${TARBALL}"
 
       - name: Create GitHub Release
@@ -47,35 +50,11 @@ jobs:
           TARBALL: ${{ steps.pack.outputs.tarball }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat <<EOF > release-notes.md
-          ## mcptape ${TAG}
-
-          **Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP (Model Context Protocol).**
-
-          ### What's New in ${TAG}
-          - **Auto-Patch Config Doctor (\`mcptape doctor\` & \`mcptape apply --dry-run / --write\`)**: Scans local Claude Code, Cursor, Codex, Windsurf, VS Code, or custom \`--config <path>\` MCP files; identifies unwrapped stdio servers, unpinned \`npx -y\` / \`uvx\` supply-chain risks, hardcoded CLI secrets, and plaintext remote HTTP endpoints; prints a clean unified diff preview in \`--dry-run\`; creates timestamped \`.mcptape.bak\` backups on \`--write\` before wrapping selected servers with \`mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...\`; and reverses cleanly via \`mcptape apply --restore <bak>\`.
-          - **Self-Contained Interactive HTML Audit Report (\`mcptape audit --html report.html\`)**: Zero-CDN offline HTML token-tax & security posture report matching MCPTape's Braun/TE obsidian (\`#09090B\`) + amber (\`#F59E0B\`) aesthetic, complete with live search, severity filters, sortable expandable server tool breakdowns, Light/Dark toggle, and 1-click JSON export.
-          - **Active Token-Diet Compression & Response Spill** (\`--compress-tools\` & \`--max-response-tokens <N>\`), **Declarative Policy & Argument Firewall** (\`mcptape policy init|test\`), **Multi-Server Multiplexer** (\`mcptape mux\`), **Deterministic Seeded Chaos**, **SHA-256 Anti-Rug-Pull Lock**, **Live SSE DevTools UI**, **SARIF 2.1.0**, and **Reusable GitHub Action** (\`action.yml\`).
-          - **Zero native addons & zero runtime dependencies**: Verified with Vitest unit + E2E tests and \`npm audit --audit-level=high\` clean across Node 20/22/24 on macOS, Linux, and Windows.
-
-          ### Quick Install
-          \`\`\`bash
-          # Homebrew (macOS / Linux)
-          brew install xixihhhh/tap/mcptape
-
-          # Zero-install execution directly from this GitHub Release tarball
-          npx -y --package https://github.com/xixihhhh/mcptape/releases/download/${TAG}/${TARBALL} mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
-
-          # Or install globally from this release tarball
-          npm install -g https://github.com/xixihhhh/mcptape/releases/download/${TAG}/${TARBALL}
-          \`\`\`
-          EOF
-
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${TARBALL}" --clobber
-            gh release edit "${TAG}" --draft=false --notes-file release-notes.md
-          else
-            gh release create "${TAG}" "${TARBALL}" \
-              --title "mcptape ${TAG}" \
-              --notes-file release-notes.md
-          fi
+          awk -v header="## [${TAG#v}]" '
+            /^## / { if (found) exit; found = index($0, header) == 1 }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          printf '\nInstall from the verified archive\n\n```sh\nnpx -y --package https://github.com/xixihhhh/mcptape/releases/download/%s/%s mcptape --help\n```\n' "$TAG" "$TARBALL" >> release-notes.md
+          gh release create "$TAG" "$TARBALL" "$TARBALL.sha256" \
+            --verify-tag --title "mcptape ${TAG}" --notes-file release-notes.md

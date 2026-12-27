@@ -26,27 +26,68 @@ Coding agents (Claude Code, Cursor, Codex, Windsurf, VS Code) connect to dozens 
 2. **Black-Box Stdio, Rug-Pulls & Dangerous Tool Arguments:** Silent tool-description poisoning (`<IMPORTANT>`, zero-width Unicode `U+200B`, `.env` / `~/.ssh/id_rsa` exfiltration), unpinned `npx -y` supply chains, and unchecked agent arguments (`rm -rf`, `curl | sh`, `DROP TABLE`).
 3. **Multi-Server Sprawl & Flaky CI Testing:** Wiring N stdio servers, testing retry resilience against upstream outages, and reproducing MCP traffic deterministically in CI without burning live API credits.
 
-**`mcptape` v0.3.0** solves all three with **zero native addons** and **zero runtime dependencies** — instant `brew` or `npx` execution across Node 20/22/24 on macOS, Linux, and Windows.
+**`mcptape` v0.4.0** solves all three with **zero native addons** and **zero runtime dependencies** — instant `brew` or `npx` execution across Node 20/22/24 on macOS, Linux, and Windows.
 
 ---
 
+## v0.4.0 · Traces, redaction and prefix differences
+
+From a checkout or the extracted release, try the synthetic [trace](examples/trace-demo.jsonl) and [profile](examples/redact.json).
+
+```bash
+mcptape export examples/trace-demo.jsonl --format otlp -o trace.otlp.json
+mcptape diff-prefix examples/prefix-a.jsonl examples/prefix-order.jsonl
+mcptape diff-prefix examples/prefix-a.jsonl examples/prefix-newline.jsonl --json
+mcptape audit --demo --redact-config examples/redact.json --html report.html
+```
+
+### Offline replay server
+
+```bash
+mcptape record -o session.jsonl --redact-config examples/redact.json -- node examples/demo-mcp-server.mjs
+mcptape replay session.jsonl --strict --redact-config examples/redact.json
+mcptape export session.jsonl --format otlp --redact-config examples/redact.json -o trace.otlp.json
+```
+
+Run `record` as your MCP client's stdio command. It accepts the same options as `wrap` and waits for JSON-RPC on stdin. For offline use configure `mcptape` with `["replay","/absolute/path/session.jsonl","--strict"]`. The replay server can reproduce a recorded firewall rejection. Live `verify` skips rejected requests. Use synthetic data when sharing tapes or traces.
+
+**Profiles.** An explicit `--redact-config` takes priority over `.mcptape.redact.json` in the current working directory. The CLI applies built-ins first, then the named rules in order on `record`, `wrap`, `proxy`, `mux`, `audit`, `replay`, `export` and `diff-prefix`. The isolated GitHub Action ignores implicit workspace profiles.
+
+```json
+[{"name":"internal-key","pattern":"corp_[A-Za-z0-9]{24}","replacement":"[REDACTED:INTERNAL_KEY]"}]
+```
+
+Profiles accept an array or `{"rules":[...]}`. Use [RE2 syntax](https://github.com/le0pard/re2js), optional `i` for case-insensitive matching, and literal replacements. All matches are replaced. Limits are 64 KiB, 32 rules, 512 characters per pattern and 128 per replacement. Empty matches, repeated groups, lookarounds and backreferences are rejected. The CLI bundles RE2JS, with no additional install step. Invalid files fail before the upstream server starts. A loaded profile conflicts with `--no-redact`.
+
+Redaction covers string values in stored requests, responses, error payloads, stderr lines, spill files, replay results and audit artifacts. Live calls still go to the real server with their original arguments. Avoid secrets in object keys, file names or paths. Redacted values can collapse to the same replay key. Keep placeholders distinct and review exports before sharing.
+
+**OTLP/JSON.** Export reads JSONL, a JSON array, or `{"records":[...]}`. The local [OTLP JSON](https://opentelemetry.io/docs/specs/otlp/#json-protobuf-encoding) file has one client span per completed exchange, grouped by server with deterministic session trace IDs. The exporter matches typed JSON-RPC IDs and handles inline blocks and MCP tool errors. It includes method, tool, duration, error code, firewall decision, argument names and types, and estimated request and before/after response tokens. It omits raw argument values and response bodies. Notifications and incomplete requests have no span. The command sends nothing to a collector.
+
+**Prefix evidence.** `diff-prefix` compares ordered snapshots in five layers. The first change reports zero-based snapshot and block indices, a field and a UTF-8 byte offset within that field. New tapes retain upstream `wireTools` independently of the sorted lock and the delivered MCP list. The mux keeps each configured backend's declaration order. Older tapes may only expose delivered tools. To compare model-client evidence, a producer can include this optional metadata on a tape record.
+
+```json
+{"meta":{"prefix":{"clientTools":["shipment","receipt"],"template":["Orders v1"],"renderedBlocks":["system","Get order\n"]}}}
+```
+
+The order fixture first changes `wire-tools` index 0. The newline fixture first changes `rendered` block 1 at byte 10. Missing layers are marked unavailable. The comparison concerns observed, redacted content. Model tokenization, cache hits and billing remain unobserved. No dollar savings are inferred.
+
 ## ⚡ 10-Second Quick Start
 
-Install via Homebrew or run directly from the `v0.3.0` release tarball — diagnose local configs with **Config Doctor**, preview a clean unified diff before auto-patching, or run the built-in 4-server demo with **Interactive Offline HTML + SVG + SARIF 2.1.0** output right now:
+Install via Homebrew or run directly from the `v0.4.0` release tarball — diagnose local configs with **Config Doctor**, preview a clean unified diff before auto-patching, or run the built-in 4-server demo with **Interactive Offline HTML + SVG + SARIF 2.1.0** output right now:
 
 ```bash
 # Install via Homebrew (macOS & Linux)
 brew install xixihhhh/tap/mcptape
 
 # Diagnose local Claude Code, Cursor, Codex, Windsurf & VS Code MCP configs
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor
 
 # Preview unified diff (--dry-run), then write timestamped .bak backup & wrap selected servers
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --max-response-tokens 1200
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --max-response-tokens 1200
 
 # Generate an Interactive Zero-CDN Offline HTML Report + SVG Token Tax Card + SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
 ```
 
 ### Real Generated Token Tax & Security Card (`mcptape audit --demo --svg`)
@@ -62,7 +103,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 Inspect live streaming JSON-RPC traffic over `/api/events` SSE, filter frames by query / server / method / status / min-tokens, monitor **Active Token-Diet Savings**, explore **Static Schema Tax vs. Runtime Payload** flamegraphs, inspect Rug-Pull & Argument Firewall intercepts, and compare sessions with **Side-by-Side Tape Diff** — **100% local & offline, zero external CDN dependencies**.
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -72,7 +113,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ---
 
-## ✨ Core Capabilities (v0.3.0)
+## ✨ Core Capabilities (v0.4.0)
 
 | Capability | Command | What It Does |
 | --- | --- | --- |
@@ -142,7 +183,7 @@ Cut both **static schema overhead** and **oversized runtime payloads** without b
 
 ```bash
 # 1. Trim verbose schema noise on tools/list + spill responses >350 tokens to ~/.mcptape/spill/
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape wrap \
   --compress-tools \
   --max-response-tokens 350 \
   -- node examples/demo-mcp-server.mjs --profile github --bloat
@@ -158,10 +199,10 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ```bash
 # Scaffold a production-ready policy file
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy init
 
 # Dry-run verify dangerous arguments, rate limits, or response byte caps
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
@@ -205,7 +246,7 @@ JSON-RPC intercept error codes:
 Consolidate all your stdio MCP servers behind **one** governed stdio endpoint with deterministic `<server>__<tool>` namespacing:
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
@@ -222,14 +263,14 @@ Stress-test how your agent handles slow tools, rate limits, and 503/504 errors d
 
 ```bash
 # Live proxy with deterministic seeded chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape wrap \
   --chaos-delay-ms 80-350 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42 \
   -- node examples/demo-mcp-server.mjs --profile github
 
 # Deterministic offline VCR replay with chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-150 \
   --chaos-error-rate 0.2 \
   --chaos-seed 42

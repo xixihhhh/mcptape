@@ -22,6 +22,7 @@ import { hashToolContract } from '../core/lockfile.js';
 import { renderAuditCardSvg } from '../core/svg.js';
 import { renderAuditSarif } from '../core/sarif.js';
 import { renderAuditHtmlReport } from '../core/html-report.js';
+import { redactPayload, type CustomRule } from '../core/redact.js';
 import { MCPTAPE_VERSION } from '../version.js';
 import {
   ansi,
@@ -36,6 +37,7 @@ import {
 
 export interface AuditOptions {
   configPaths?: string[];
+  rules?: readonly CustomRule[];
   demo?: boolean;
   offline?: boolean;
   timeoutMs?: number;
@@ -255,7 +257,23 @@ export async function runAudit(opts: AuditOptions = {}): Promise<AuditReport> {
     generatedAt: new Date().toISOString(),
     contextWindow,
     mode,
-    servers: serverResults,
+    // Evaluate findings and token budgets against the original tool contract.
+    // Scrub the complete artifact model before any renderer receives it.
+    servers: serverResults.map(server => {
+      const safe = redactPayload(server, opts.rules).value;
+      // Structural enums drive gate logic and HTML classes. Profiles may only change free text.
+      const preserveEnums = (items: SecurityFinding[], original: SecurityFinding[]) =>
+        items.map((finding, index) => ({
+          ...finding, severity: original[index]!.severity, category: original[index]!.category,
+        }));
+      return {
+        ...safe, status: server.status, transport: server.transport,
+        findings: preserveEnums(safe.findings, server.findings),
+        tools: safe.tools.map((tool, index) => ({
+          ...tool, findings: preserveEnums(tool.findings, server.tools[index]!.findings),
+        })),
+      };
+    }),
     totals: {
       serverCount: serverResults.length,
       okServers,

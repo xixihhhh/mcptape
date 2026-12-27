@@ -1,0 +1,12 @@
+[
+  {
+    "name": "internal-key",
+    "pattern": "corp_[A-Za-z0-9]{24}",
+    "replacement": "[REDACTED:INTERNAL_KEY]"
+  },
+  {
+    "name": "tenant",
+    "pattern": "tenant-\\d+",
+    "replacement": "[REDACTED:TENANT]"
+  }
+]

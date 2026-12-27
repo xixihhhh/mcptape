@@ -229,6 +229,8 @@ export interface TapeRecord {
   redactionCount?: number;
   securityFindings?: SecurityFinding[];
   stderrLines?: string[];
+  /** Ordered upstream declarations, before compression or lock filtering. Never sorted. */
+  wireTools?: McpToolDefinition[];
   payload?: unknown;
   meta?: Record<string, unknown>;
 }

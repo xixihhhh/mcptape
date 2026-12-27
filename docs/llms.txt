@@ -16,20 +16,24 @@
 brew install xixihhhh/tap/mcptape
 
 # Scan local MCP configs (Claude Code, Cursor, Codex, Windsurf, VS Code) for unwrapped servers & unpinned npx -y risks
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape doctor
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor
 
 # Preview unified diff (--dry-run), then write with timestamped .bak backup & reversible --restore
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --dry-run
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape apply --write --max-response-tokens 1200
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --max-response-tokens 1200
 
 # Run built-in 4-server demo with interactive offline HTML report, dark-theme SVG card & SARIF 2.1.0 security report
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
 
 # Launch local zero-CDN Live SSE DevTools Oscilloscope (http://127.0.0.1:7777)
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mcptape-0.3.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
-## Core Capabilities (v0.3.0)
+## Core Capabilities (v0.4.0)
+
+- `mcptape export session.jsonl --format otlp -o trace.otlp.json` writes OTLP JSON locally. Counts are estimates.
+- `mcptape record -o session.jsonl --redact-config examples/redact.json -- node examples/demo-mcp-server.mjs` records stdio with optional ordered RE2 rules. Apply the same profile to replay, export and audit.
+- `mcptape diff-prefix examples/prefix-a.jsonl examples/prefix-newline.jsonl --json` finds the first difference in ordered tools, template or rendered blocks. Missing layers are unavailable. No billing or cache-hit estimates.
 
 - **Auto-Patch Config Doctor (`mcptape doctor` & `mcptape apply --dry-run / --write / --restore <bak>`)**: Scans local Claude Code, Cursor, Codex, Windsurf, VS Code, or custom `--config <path>` MCP files; flags unwrapped stdio servers, unpinned `npx -y` / `uvx` supply-chain risks, hardcoded CLI secrets, and plaintext HTTP endpoints; prints clean unified diffs in `--dry-run`; writes timestamped `.mcptape.bak` backups before wrapping selected servers with `mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`; and restores cleanly via `--restore <bak>`.
 - **Self-Contained Interactive HTML Audit Report (`mcptape audit --html report.html`)**: Generates a 100% offline zero-CDN HTML token-tax & security posture report matching MCPTape's Braun/TE obsidian (`#09090B`) + amber (`#F59E0B`) aesthetic, with live search, severity filters, sortable expandable tool tables, Light/Dark toggle, and 1-click JSON export.

@@ -8,7 +8,7 @@
     {
       "name": "mcptape",
       "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "./",
       "skills": [
         {

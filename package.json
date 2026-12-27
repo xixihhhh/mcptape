@@ -1,7 +1,8 @@
 {
   "name": "mcptape",
-  "version": "0.3.0",
-  "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
+  "version": "0.4.0",
+  "mcpName": "io.github.xixihhhh/mcptape",
+  "description": "Record and replay MCP sessions, export OTLP traces, redact custom patterns, compare tool prefixes and enforce offline security checks.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -57,7 +58,8 @@
     "skills",
     "README.md",
     "README.zh-CN.md",
-    "LICENSE"
+    "LICENSE",
+    "RE2JS-LICENSE.txt"
   ],
   "scripts": {
     "build": "tsup",
@@ -69,6 +71,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "re2js": "2.13.1",
     "tsup": "^8.4.0",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"

@@ -8,6 +8,7 @@ export default defineConfig([
     platform: 'node',
     clean: true,
     splitting: false,
+    noExternal: ['re2js'],
     sourcemap: true,
     dts: false,
     banner: {
@@ -21,6 +22,7 @@ export default defineConfig([
     platform: 'node',
     clean: false,
     splitting: false,
+    noExternal: ['re2js'],
     sourcemap: true,
     dts: true,
   },
