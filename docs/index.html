@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>mcptape v0.3.0 — Auto-Patch Config Doctor, Offline HTML Audit, Token-Diet Proxy &amp; Policy Firewall for MCP</title>
-  <meta name="description" content="Inspect, auto-patch, compress, multiplex, and lock every MCP frame. Config Doctor & timestamped backup apply/restore, zero-CDN interactive HTML audit reports, Token-Diet compression, declarative YAML argument firewall, multi-server stdio mux, seeded chaos proxy & SARIF 2.1.0." />
+  <title>mcptape — Inspect MCP configs and generate offline audit reports</title>
+  <meta name="description" content="Inspect MCP settings, preview configuration changes and generate an offline HTML audit report." />
   <meta property="og:title" content="mcptape v0.3.0 — Auto-Patch Config Doctor, Offline HTML Audit & Token-Diet Proxy for MCP" />
   <meta property="og:description" content="Zero-native-dep Config Doctor & Auto-Patch, Interactive Offline HTML Audit Report, Token-Diet Compression, Declarative Argument Firewall, Multi-Server MCP Mux & Live SSE DevTools." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
@@ -116,6 +116,16 @@
       gap: 20px;
       font-size: 13px;
       color: var(--ink-2);
+    }
+    @media (max-width: 820px) {
+      .nav { height: auto; min-height: 58px; padding: 10px 16px; gap: 8px; flex-wrap: wrap; }
+      .nav-right { gap: 10px; flex-wrap: wrap; }
+      .nav-right > a[href^="#"] { display: none; }
+      .nav-right .nav-controls { padding-left: 8px; }
+    }
+    @media (max-width: 540px) {
+      .logo { gap: 6px; }
+      .logo-ver { display: none; }
     }
     .nav-right a:hover { color: var(--ink); }
     .nav-controls {
@@ -553,6 +563,44 @@
     }
     footer a:hover { color: var(--ink); }
   </style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://xixihhhh.github.io/mcptape/#app",
+      "name": "mcptape",
+      "url": "https://xixihhhh.github.io/mcptape/",
+      "description": "Inspect MCP settings, preview configuration changes and generate an offline HTML audit report.",
+      "softwareVersion": "0.3.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Windows, Linux",
+      "license": "https://opensource.org/licenses/MIT",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "downloadUrl": "https://github.com/xixihhhh/mcptape/releases/tag/v0.3.0"
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://github.com/xixihhhh/mcptape#source",
+      "name": "mcptape source",
+      "codeRepository": "https://github.com/xixihhhh/mcptape",
+      "description": "Inspect MCP settings, preview configuration changes and generate an offline HTML audit report.",
+      "license": "https://opensource.org/licenses/MIT",
+      "programmingLanguage": "TypeScript",
+      "version": "0.3.0",
+      "targetProduct": {
+        "@id": "https://xixihhhh.github.io/mcptape/#app"
+      }
+    }
+  ]
+}
+</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Cpath d='M4 16h7l3-8 4 16 3-8h7' stroke='%23ffb020' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
 </head>
 <body>
   <header>
