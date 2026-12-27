@@ -89,7 +89,7 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
   it('ships a valid root action.yml composite GitHub Action with audit/diff/verify inputs and outputs', () => {
     const actionPath = path.join(REPO_ROOT, 'action.yml');
     expect(fs.existsSync(actionPath)).toBe(true);
-    const raw = fs.readFileSync(actionPath, 'utf8');
+    const raw = fs.readFileSync(actionPath, 'utf8').replace(/\r\n/g, '\n');
     expect(raw).toContain("using: 'composite'");
     expect(raw).toContain('sarif-file:');
     expect(raw).toContain('svg-file:');
