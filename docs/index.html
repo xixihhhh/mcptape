@@ -724,7 +724,7 @@
           <div class="bento-idx"><span>06 · SARIF + CI</span><span>action.yml</span></div>
           <div>
             <h3 data-i18n="c6T">SARIF 2.1.0 &amp; GitHub Action</h3>
-            <p data-i18n="c6B">Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.2.0) running audit, lock diff, and VCR verify gates in CI.</p>
+            <p data-i18n="c6B">Audit a named MCP config offline. Export SARIF locally and review the contents before sharing.</p>
           </div>
         </div>
         <div class="bento-cell">
@@ -959,15 +959,12 @@
       action: [
         {
           cmd: [
-            '- uses: xixihhhh/mcptape@v0.3.0',
+            '- uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777',
             '  with:',
             '    mode: audit',
             '    config: .mcp.json',
             "    strict: 'true'",
-            "    budget: '15000'",
-            '    sarif-file: mcptape-security.sarif',
-            '    svg-file: mcptape-card.svg',
-            '    html-file: mcptape-report.html',
+            "    offline: 'true'",
           ].join('\n'),
         },
       ],
@@ -1060,7 +1057,7 @@
         c5T: 'Live SSE & Side-by-Side Tape Diff',
         c5B: 'Zero-CDN local :7777 oscilloscope with /api/events live SSE push, multi-facet Search & Filter bar, dynamic Token Savings KPI, Token Flamegraph, and Side-by-Side Tape Diff.',
         c6T: 'SARIF 2.1.0 & GitHub Action',
-        c6B: 'Exports GitHub Code Scanning SARIF 2.1.0 (--sarif) and ships a reusable composite action (uses: xixihhhh/mcptape@v0.3.0) running audit, lock diff, and VCR verify gates in CI.',
+        c6B: 'Audit a named MCP config offline. Export SARIF locally and review the contents before sharing.',
         c7T: 'SHA-256 Anti-Rug-Pull Guard',
         c7B: 'Pins canonical SHA-256 hashes of every raw tool contract before compression. Blocks poisoned updates (-32091) carrying zero-width Unicode or .env exfiltration.',
         c8T: 'Auto-Patch Config Doctor & Safe Backup',
@@ -1097,7 +1094,7 @@
         c5T: '实时 SSE 推送与并排磁带对比',
         c5B: '零外链本地 :7777 示波器面板：/api/events SSE 实时更新、多维搜索筛选栏、Token 节省 KPI、火焰图与左右并排 Tape Diff。',
         c6T: 'SARIF 2.1.0 与可复用 GitHub Action',
-        c6B: '一键导出 GitHub Code Scanning SARIF 2.1.0 (--sarif) 与 HTML 报告，根目录自带 Composite Action (uses: xixihhhh/mcptape@v0.3.0)。',
+        c6B: '默认离线审计指定的 MCP 配置。SARIF 可在本地导出，分享前请检查内容。',
         c7T: 'SHA-256 防 Rug-Pull 契约锁',
         c7B: '在压缩前校验原始工具契约 SHA-256，实时拦截携带零宽 Unicode 或 .env 窃密指令的投毒更新 (-32091)。',
         c8T: 'Config Doctor 自动体检与安全回滚补丁',

@@ -83,7 +83,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 | **混沌与韧性测试代理** | `--chaos-delay-ms <min-max>` `--chaos-error-rate <0..1>` `--chaos-seed <N>` | 在 `wrap`、`mux`、`proxy` 与 `replay` 中注入可复现（支持随机种子）的延迟尖刺与瞬态 JSON-RPC 错误（`-32096`），实战验证 Agent 的重试与降级策略。 |
 | **防 Rug-Pull SHA-256 契约锁** | `mcptape lock` / `mcptape diff` | 在压缩前对原始 `{name, description, inputSchema}` 计算规范 SHA-256，运行时遇静默篡改立即以 `-32091` 拦截（或 `--lock-mode strip` 剥离），CI 漂移检测自动返回非零退出码。 |
 | **离线 CI VCR 回放与回归验证** | `mcptape replay` / `mcptape verify` | 基于脱敏 `.mcptape.jsonl` 磁带启动离线确定性 stdio MCP Server（支持 `--strict` 与 `--chaos-*`），并可对真实服务校验 Schema 漂移、Token 膨胀与延迟劣化。 |
-| **可复用 GitHub Composite Action** | `uses: xixihhhh/mcptape@v0.3.0` | 根目录自带 `action.yml`，一行接入 GitHub Actions，支持 `audit`（联动 Code Scanning SARIF + HTML 报告）、`diff`、`verify` 三种门禁模式。 |
+| **可复用 GitHub Composite Action** | [`action.yml`](action.yml) | 默认离线审计指定配置、比对录制文件。动态检查仅允许在受保护分支上显式开启。 |
 
 ---
 
@@ -114,24 +114,31 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ### GitHub Actions 一键集成（含 SARIF 2.1.0 代码安全扫描与 HTML 报告）
 
-```yaml
-- name: MCP Token Budget & Security Gate
-  uses: xixihhhh/mcptape@v0.3.0
-  with:
-    mode: audit
-    config: .mcp.json
-    strict: 'true'
-    budget: '15000'
-    sarif-file: mcptape-security.sarif
-    svg-file: mcptape-card.svg
-    html-file: mcptape-report.html
+请固定到下面已加固的提交。**v0.3.0 旧标签仍沿用旧默认值**。Action 使用 Node 24.22.3，只读取工作区内明确指定的单个 JSON 或 TOML 文件，上限 1 MiB。它不会查找用户配置、跟随链接或启动演示服务。默认遇到高危或严重问题会失败。
 
-- name: Upload SARIF to GitHub Code Scanning
-  if: always()
-  uses: github/codeql-action/upload-sarif@v3
-  with:
-    sarif_file: mcptape-security.sarif
+```yaml
+name: MCP configuration check
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777
+        with:
+          config: .mcp.json
+          offline: 'true'
+          strict: 'true'
 ```
+
+步骤摘要只显示状态和计数。离线时 `static-tokens` 留空，不接受 `budget`。离线比对可传 `mode: diff`、`lock-file` 与 `tape-file`。可选的 `sarif-file`、`svg-file`、`html-file` 需指定工作区内的新文件。报告可能含配置详情，分享前先在本地核对。
+
+只有受保护分支上的推送或手动运行可同时设置 `offline: 'false'` 与 `allow-execution: 'true'`。请在无凭据的隔离环境中使用已审核的配置。动态 diff 与 verify 的 `command` 需传 JSON 参数数组，如 `["node","dist/server.js"]`。verify 还需提供录制文件。禁止将 PR 代码传给有特权的工作流。演示请用本地 CLI。
 
 ---
 

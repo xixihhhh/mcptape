@@ -40,7 +40,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 - **Chaos & Resilience Proxy (`--chaos-delay-ms`, `--chaos-error-rate`, `--chaos-seed`)**: Deterministic latency spikes and `-32096` errors in `wrap`, `mux`, `proxy`, and `replay`.
 - **Anti-Rug-Pull SHA-256 Lock (`mcptape lock` / `mcptape diff`)**: Pins canonical SHA-256 hashes of `{name, description, inputSchema}` before compression; blocks (`-32091`) or strips (`--lock-mode strip`) tampered tools at runtime.
 - **Offline CI VCR & Verifier (`mcptape replay` / `mcptape verify`)**: Replays redacted `.mcptape.jsonl` cassettes offline and checks token growth / latency regressions in CI.
-- **Reusable GitHub Action**: `uses: xixihhhh/mcptape@v0.3.0` (`audit`, `diff`, `verify`).
+- **Reusable GitHub Action**: `uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777` requires an explicit config for audit. Offline by default. Never enable live commands for PRs.
 
 ## Key Links
 

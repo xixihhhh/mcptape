@@ -86,7 +86,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 | **Anti-Rug-Pull SHA-256 Contract Lock** | `mcptape lock` / `mcptape diff` | Pins canonical SHA-256 hashes of every tool's `{name, description, inputSchema}` into `mcptape.lock.json`. Runs **before** schema compression; blocks tampered/injected tools at runtime (`-32091`) or strips them safely (`--lock-mode strip`), and fails CI on drift. |
 | **Offline CI VCR Server & Verifier** | `mcptape replay` / `mcptape verify` | Deterministic offline stdio MCP VCR server from redacted `.mcptape.jsonl` cassettes (`--strict`, exact/normalized matching, `--chaos-*`) plus live CI regression verifier (`--max-token-growth`, `--max-latency-ms`). |
 | **Live SSE DevTools & Side-by-Side Diff** | `mcptape ui` | Local `:7777` oscilloscope with `/api/events` SSE live push, Search & Filter bar, Token Savings KPI, Token Flamegraph, Side-by-Side Tape Diff (`/api/tape-diff`), Light/Dark themes, and 1-Click Redacted Cassette export. |
-| **Reusable Composite GitHub Action** | `uses: xixihhhh/mcptape@v0.3.0` | Drop-in CI gate supporting `audit` (with HTML + SARIF 2.1.0 + SVG + token budget), `diff`, and `verify` modes. |
+| **Reusable Composite GitHub Action** | [`action.yml`](action.yml) | Offline configuration checks and tape comparisons. Live probes require explicit consent on a protected ref. |
 
 ---
 
@@ -239,41 +239,31 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 
 ## 🔒 GitHub Actions CI & SARIF 2.1.0 Code Scanning
 
-Drop the reusable composite action directly into `.github/workflows/mcp-security.yml`:
+Pin the action to the reviewed commit below. The **v0.3.0** tag predates these protections. The action sets up Node 24.22.3 and reads one named JSON or TOML file up to 1 MiB within the checkout. No home-directory discovery, links or automatic demo. High and critical findings fail the check by default.
 
 ```yaml
-name: MCP Security & Token Gate
-on: [push, pull_request]
-
+name: MCP configuration check
+on: [pull_request]
 permissions:
   contents: read
-  security-events: write
-
 jobs:
-  mcp-gate:
+  audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Audit MCP Token Budget & Export SARIF 2.1.0 + HTML Report
-        uses: xixihhhh/mcptape@v0.3.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          mode: audit
+          persist-credentials: false
+      - uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777
+        with:
           config: .mcp.json
+          offline: 'true'
           strict: 'true'
-          budget: '15000'
-          sarif-file: mcptape-security.sarif
-          svg-file: mcptape-card.svg
-          html-file: mcptape-report.html
-
-      - name: Upload SARIF to GitHub Code Scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: mcptape-security.sarif
 ```
 
-You can also set `mode: diff` (with `lock-file` + `command`) or `mode: verify` (with `tape-file` + `command` + `max-token-growth`).
+The step summary contains status and counts only. Offline audits leave `static-tokens` empty and reject `budget`. To compare a saved contract offline, use `mode: diff`, `lock-file` and `tape-file`. Optional `sarif-file`, `svg-file` and `html-file` outputs must use new workspace paths. Review them locally before sharing. They may contain private configuration data.
+
+For a live audit or command-based diff/verify, use an isolated, credential-free runner and reviewed inputs on a protected push or manual dispatch. Set both `offline: 'false'` and `allow-execution: 'true'`. Live diff and verify take `command` as a JSON argument array such as `["node","dist/server.js"]`. Verify also needs a tape. Never pass a PR checkout into a privileged workflow. Use the CLI for demos and other local runs.
 
 ---
 

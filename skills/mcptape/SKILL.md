@@ -89,14 +89,25 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.3.0/mc
 ```
 
 ### 9. Reusable GitHub Action
+
+Use read-only permissions and a pinned checkout with credentials disabled. Never start servers from a PR configuration. Offline mode leaves the token count unmeasured.
+
 ```yaml
-- uses: xixihhhh/mcptape@v0.3.0
-  with:
-    mode: audit
-    config: .mcp.json
-    strict: 'true'
-    budget: '15000'
-    sarif-file: mcptape-security.sarif
-    svg-file: mcptape-card.svg
-    html-file: mcptape-report.html
+name: MCP configuration check
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777
+        with:
+          config: .mcp.json
+          offline: 'true'
+          strict: 'true'
 ```
