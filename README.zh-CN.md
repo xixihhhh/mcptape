@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: xixihhhh/mcptape@e3498c0f7b41cdd7aeb0e575a1301bd156aca777
+      - uses: xixihhhh/mcptape@7efce888c4a116810e3d137c5377ac013a23b411
         with:
           config: .mcp.json
           offline: 'true'
