@@ -98,6 +98,9 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
     expect(raw).toContain('tape-file:');
     expect(raw).toContain('static-tokens:');
     expect(raw).toContain('risk-grade:');
-    expect(raw).toContain('actions/setup-node@v7');
+    expect(raw).toMatch(/actions\/setup-node@[a-f0-9]{40} # v7\./);
+    expect(raw).toMatch(/config:\n.*\n    required: true/);
+    expect(raw).toMatch(/offline:\n.*\n.*\n    default: 'true'/);
+    expect(raw).not.toContain('CMD_PARTS');
   });
 });

@@ -1,5 +1,5 @@
 name: 'mcptape — MCP Security, Token Tax & CI Contract Gate'
-description: 'Audit MCP static context tax, scan Tool Poisoning / Rug-Pulls with SARIF 2.1.0 output, verify SHA-256 locks, and replay VCR regressions in CI.'
+description: 'Audit an explicit MCP config offline, compare recorded contracts or verify trusted servers.'
 author: 'xixihhhh'
 
 branding:
@@ -12,15 +12,18 @@ inputs:
     required: false
     default: 'audit'
   config:
-    description: 'Path to MCP configuration file (e.g., .mcp.json) for audit mode'
-    required: false
-    default: ''
+    description: 'Required audit input. One workspace-relative JSON or TOML file, up to 1 MiB.'
+    required: true
   demo:
-    description: 'Run audit against the built-in 4-server demo suite (true/false)'
+    description: 'Legacy input. For a static demo pass examples/demo-mcp.json as config.'
     required: false
     default: 'false'
   offline:
-    description: 'Run static config-only audit without launching servers (true/false)'
+    description: 'Read only the specified file without starting or contacting servers.'
+    required: false
+    default: 'true'
+  allow-execution:
+    description: 'Allow live mode only for a protected push or manual run with trusted files.'
     required: false
     default: 'false'
   strict:
@@ -28,7 +31,7 @@ inputs:
     required: false
     default: 'true'
   budget:
-    description: 'Maximum allowed static context tokens before failing CI (optional integer)'
+    description: 'Maximum token count for live audits only'
     required: false
     default: ''
   sarif-file:
@@ -52,7 +55,7 @@ inputs:
     required: false
     default: ''
   command:
-    description: 'MCP server command string to spawn for diff or verify mode (e.g., "node dist/server.js")'
+    description: 'Trusted JSON argument array for live diff or verify, e.g. ["node","dist/server.js"]'
     required: false
     default: ''
   max-token-growth:
@@ -63,10 +66,6 @@ inputs:
     description: 'Maximum allowed call latency in milliseconds in verify mode (optional)'
     required: false
     default: ''
-  node-version:
-    description: 'Node.js version to use'
-    required: false
-    default: '22'
 
 outputs:
   sarif-file:
@@ -79,7 +78,7 @@ outputs:
     description: 'Path to generated offline interactive HTML audit report (when requested)'
     value: ${{ steps.run-mcptape.outputs.html-file }}
   static-tokens:
-    description: 'Total static MCP tokens discovered in audit mode'
+    description: 'Token count for live audits. Empty when the value is unmeasured.'
     value: ${{ steps.run-mcptape.outputs.static-tokens }}
   risk-grade:
     description: 'Audit security risk grade (A-F)'
@@ -92,22 +91,17 @@ runs:
   using: 'composite'
   steps:
     - name: Setup Node.js
-      uses: actions/setup-node@v7
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: ${{ inputs.node-version }}
+        node-version: '24.22.3'
+        package-manager-cache: false
 
-    - name: Build mcptape CLI
-      shell: bash
-      run: |
-        if [ ! -f "${{ github.action_path }}/dist/cli.js" ]; then
-          (cd "${{ github.action_path }}" && npm ci --no-audit --no-fund && npm run build)
-        fi
-
-    - name: Run mcptape
+    - name: Check MCP configuration or contract
       id: run-mcptape
       shell: bash
       env:
-        MCPTAPE_CLI: ${{ github.action_path }}/dist/cli.js
+        NODE_OPTIONS: ''
+        INPUT_ALLOW_EXECUTION: ${{ inputs.allow-execution }}
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_DEMO: ${{ inputs.demo }}
@@ -122,73 +116,4 @@ runs:
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_MAX_TOKEN_GROWTH: ${{ inputs.max-token-growth }}
         INPUT_MAX_LATENCY_MS: ${{ inputs.max-latency-ms }}
-      run: |
-        set -euo pipefail
-
-        if [ "$INPUT_MODE" = "audit" ]; then
-          ARGS=("audit" "--json")
-          if [ -n "$INPUT_CONFIG" ]; then ARGS+=("--config" "$INPUT_CONFIG"); fi
-          if [ "$INPUT_DEMO" = "true" ]; then ARGS+=("--demo"); fi
-          if [ "$INPUT_OFFLINE" = "true" ]; then ARGS+=("--offline"); fi
-          if [ "$INPUT_STRICT" = "true" ]; then ARGS+=("--strict"); fi
-          if [ -n "$INPUT_BUDGET" ]; then ARGS+=("--budget" "$INPUT_BUDGET"); fi
-          if [ -n "$INPUT_SARIF_FILE" ]; then ARGS+=("--sarif" "$INPUT_SARIF_FILE"); fi
-          if [ -n "$INPUT_SVG_FILE" ]; then ARGS+=("--svg" "$INPUT_SVG_FILE"); fi
-          if [ -n "$INPUT_HTML_FILE" ]; then ARGS+=("--html" "$INPUT_HTML_FILE"); fi
-
-          TMP_JSON="./.mcptape-action-audit.json"
-          set +e
-          node "$MCPTAPE_CLI" "${ARGS[@]}" > "$TMP_JSON"
-          EXIT_CODE=$?
-          set -e
-
-          node -e '
-            const fs = require("fs");
-            const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const out = process.env.GITHUB_OUTPUT;
-            if (out) {
-              fs.appendFileSync(out, `static-tokens=${report.totals.staticTokens}\n`);
-              fs.appendFileSync(out, `risk-grade=${report.totals.riskGrade}\n`);
-              fs.appendFileSync(out, `total-findings=${report.totals.totalFindings}\n`);
-              if (process.env.INPUT_SARIF_FILE) fs.appendFileSync(out, `sarif-file=${process.env.INPUT_SARIF_FILE}\n`);
-              if (process.env.INPUT_SVG_FILE) fs.appendFileSync(out, `svg-file=${process.env.INPUT_SVG_FILE}\n`);
-              if (process.env.INPUT_HTML_FILE) fs.appendFileSync(out, `html-file=${process.env.INPUT_HTML_FILE}\n`);
-            }
-            const summary = process.env.GITHUB_STEP_SUMMARY;
-            if (summary) {
-              fs.appendFileSync(summary, `### mcptape Audit Summary\n\n- **Static Context Tax:** ${report.totals.staticTokens.toLocaleString("en-US")} tokens (${report.totals.windowPercent}% of ${(report.contextWindow/1000).toFixed(0)}k window)\n- **Risk Grade:** \`${report.totals.riskGrade}\` (${report.totals.totalFindings} findings across ${report.totals.toolCount} tools)\n`);
-            }
-            console.log(`mcptape audit complete: ${report.totals.staticTokens} tokens, grade ${report.totals.riskGrade}, ${report.totals.totalFindings} findings`);
-          ' "$TMP_JSON"
-          rm -f "$TMP_JSON"
-          exit "$EXIT_CODE"
-
-        elif [ "$INPUT_MODE" = "diff" ]; then
-          ARGS=("diff" "--lock" "$INPUT_LOCK_FILE")
-          if [ -n "$INPUT_TAPE_FILE" ]; then
-            ARGS+=("--tape" "$INPUT_TAPE_FILE")
-            node "$MCPTAPE_CLI" "${ARGS[@]}"
-          elif [ -n "$INPUT_COMMAND" ]; then
-            # shellcheck disable=SC2206
-            CMD_PARTS=($INPUT_COMMAND)
-            node "$MCPTAPE_CLI" "${ARGS[@]}" -- "${CMD_PARTS[@]}"
-          else
-            echo "::error::diff mode requires either tape-file or command input"
-            exit 2
-          fi
-
-        elif [ "$INPUT_MODE" = "verify" ]; then
-          if [ -z "$INPUT_TAPE_FILE" ] || [ -z "$INPUT_COMMAND" ]; then
-            echo "::error::verify mode requires both tape-file and command inputs"
-            exit 2
-          fi
-          ARGS=("verify" "$INPUT_TAPE_FILE" "--max-token-growth" "$INPUT_MAX_TOKEN_GROWTH")
-          if [ -n "$INPUT_MAX_LATENCY_MS" ]; then ARGS+=("--max-latency-ms" "$INPUT_MAX_LATENCY_MS"); fi
-          # shellcheck disable=SC2206
-          CMD_PARTS=($INPUT_COMMAND)
-          node "$MCPTAPE_CLI" "${ARGS[@]}" -- "${CMD_PARTS[@]}"
-
-        else
-          echo "::error::Unsupported mode '$INPUT_MODE'. Use audit, diff, or verify."
-          exit 2
-        fi
+      run: node "$GITHUB_ACTION_PATH/action/gate.mjs"
