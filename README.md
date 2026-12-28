@@ -30,6 +30,39 @@ Coding agents (Claude Code, Cursor, Codex, Windsurf, VS Code) connect to dozens 
 
 ---
 
+## Quick start · Offline synthetic demo
+
+After [installing the CLI](#install-the-cli), run this in an **empty directory**. The demo starts four local mock servers and prints to the terminal. It reads and writes no local configuration, contacts no live services and creates no report files. An empty directory avoids loading a project’s `.mcptape.redact.json` or its own demo script.
+
+```bash
+mcptape audit --demo
+```
+
+Token counts are estimates. Without actual billing evidence, `diff-prefix` returns `null` for `billing.usdDelta`. No dollar savings are inferred.
+
+## Optional · Read or change a local client configuration
+
+Replace `.mcp.json` with the client file you want to inspect. `doctor` reads it and `apply --dry-run` previews the changes without writing.
+
+```bash
+mcptape doctor --config .mcp.json
+mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200
+```
+
+**Review the diff before running the next command.** The `--write` flag is your explicit confirmation. There is no second prompt. MCPTape saves a timestamped `.mcptape.bak` before changing the file. To roll back, pass the actual backup path to `mcptape apply --restore`.
+
+```bash
+mcptape apply --write --config .mcp.json --max-response-tokens 1200
+```
+
+## Install the CLI
+
+Use `brew install xixihhhh/tap/mcptape` or run the following in an empty directory with Node.js 20+. The first `npx` download needs network access and uses npm’s local cache.
+
+```bash
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo
+```
+
 ## v0.4.0 · Traces, redaction and prefix differences
 
 From a checkout or the extracted release, try the synthetic [trace](examples/trace-demo.jsonl) and [profile](examples/redact.json).
@@ -69,28 +102,15 @@ Redaction covers string values in stored requests, responses, error payloads, st
 {"meta":{"prefix":{"clientTools":["shipment","receipt"],"template":["Orders v1"],"renderedBlocks":["system","Get order\n"]}}}
 ```
 
-The order fixture first changes `wire-tools` index 0. The newline fixture first changes `rendered` block 1 at byte 10. Missing layers are marked unavailable. The comparison concerns observed, redacted content. Model tokenization, cache hits and billing remain unobserved. No dollar savings are inferred.
+The order fixture first changes `wire-tools` index 0. The newline fixture first changes `rendered` block 1 at byte 10. Missing layers are marked unavailable. The comparison concerns observed, redacted content. Model tokenization, cache hits and billing remain unobserved. `billing.usdDelta` is `null`.
 
-## ⚡ 10-Second Quick Start
+### Save the synthetic report to files
 
-Install via Homebrew or run directly from the `v0.4.0` release tarball — diagnose local configs with **Config Doctor**, preview a clean unified diff before auto-patching, or run the built-in 4-server demo with **Interactive Offline HTML + SVG + SARIF 2.1.0** output right now:
+This optional command writes HTML, SVG and SARIF files in the current directory.
 
 ```bash
-# Install via Homebrew (macOS & Linux)
-brew install xixihhhh/tap/mcptape
-
-# Diagnose local Claude Code, Cursor, Codex, Windsurf & VS Code MCP configs
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor
-
-# Preview unified diff (--dry-run), then write timestamped .bak backup & wrap selected servers
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --max-response-tokens 1200
-
-# Generate an Interactive Zero-CDN Offline HTML Report + SVG Token Tax Card + SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
+mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
 ```
-
-### Real Generated Token Tax & Security Card (`mcptape audit --demo --svg`)
 
 <p align="center">
   <img src="docs/assets/token-tax-card.svg" alt="Real mcptape audit SVG card" width="100%" />
@@ -166,14 +186,16 @@ Find every unguarded stdio server and unpinned `npx -y` / `uvx` supply-chain ris
 mcptape doctor
 
 # 2. Preview clean unified diff without modifying any file (--dry-run is the default)
-mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml
-
-# 3. Create timestamped .mcptape.bak backup and wrap selected (or all) stdio servers
-mcptape apply --write --config .mcp.json --servers github,filesystem --max-response-tokens 1200 --policy mcptape.policy.yaml
-
-# 4. Roll back instantaneously from any timestamped backup
-mcptape apply --restore .mcp.json.20261226-150000.mcptape.bak
+mcptape apply --dry-run --config .mcp.json --servers github,filesystem --max-response-tokens 1200 --policy mcptape.policy.yaml
 ```
+
+Check the server names and the diff first. `--write` confirms the change and saves a timestamped backup before patching.
+
+```bash
+mcptape apply --write --config .mcp.json --servers github,filesystem --max-response-tokens 1200 --policy mcptape.policy.yaml
+```
+
+Run `mcptape apply --restore` with the printed backup path only if you want to undo the change.
 
 ---
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>mcptape — Inspect MCP configs and generate offline audit reports</title>
-  <meta name="description" content="Inspect MCP settings, preview configuration changes and generate an offline HTML audit report." />
+  <meta name="description" content="Try a synthetic offline MCP audit before reading client settings. Preview configuration changes and export local reports." />
   <meta property="og:title" content="mcptape v0.4.0 — Auto-Patch Config Doctor, Offline HTML Audit & Token-Diet Proxy for MCP" />
   <meta property="og:description" content="Zero-native-dep Config Doctor & Auto-Patch, Interactive Offline HTML Audit Report, Token-Diet Compression, Declarative Argument Firewall, Multi-Server MCP Mux & Live SSE DevTools." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
@@ -572,7 +572,7 @@
       "@id": "https://xixihhhh.github.io/mcptape/#app",
       "name": "mcptape",
       "url": "https://xixihhhh.github.io/mcptape/",
-      "description": "Inspect MCP settings, preview configuration changes and generate an offline HTML audit report.",
+      "description": "Try a synthetic offline MCP audit before reading client settings. Preview configuration changes and export local reports.",
       "softwareVersion": "0.4.0",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "macOS, Windows, Linux",
@@ -589,7 +589,7 @@
       "@id": "https://github.com/xixihhhh/mcptape#source",
       "name": "mcptape source",
       "codeRepository": "https://github.com/xixihhhh/mcptape",
-      "description": "Inspect MCP settings, preview configuration changes and generate an offline HTML audit report.",
+      "description": "Try a synthetic offline MCP audit before reading client settings. Preview configuration changes and export local reports.",
       "license": "https://opensource.org/licenses/MIT",
       "programmingLanguage": "TypeScript",
       "version": "0.4.0",
@@ -641,18 +641,18 @@
           </div>
           <h1 data-i18n="heroTitle">Inspect, auto-patch, and firewall <span class="amber">every MCP frame.</span></h1>
           <p class="hero-lead" data-i18n="heroLead">
-            Record MCP sessions with custom redaction rules. Export OTLP traces and locate the first change in tool order, templates or rendered newlines. Inspect offline reports before sharing.
+            Start in an empty directory with the CLI installed. The offline demo runs four mock servers, reads and writes no local configuration and prints only to the terminal.
           </p>
           <div class="hero-actions">
             <a class="cta-primary" href="https://github.com/xixihhhh/mcptape" data-i18n="ctaGitHub">VIEW ON GITHUB →</a>
-            <div class="cmd-copy" data-copy="brew install xixihhhh/tap/mcptape">
+            <div class="cmd-copy" data-copy="mcptape audit --demo">
               <span class="prompt">$</span>
-              <span class="cmd-text">brew install xixihhhh/tap/mcptape</span>
+              <span class="cmd-text">mcptape audit --demo</span>
               <span class="copy-state">COPY</span>
             </div>
           </div>
           <div class="hero-footnote" data-i18n="heroFoot">
-            Auto-discovers Claude Code · Cursor · Codex · Windsurf · VS Code — macOS, Linux &amp; Windows.
+            Token counts are estimates. Without billing records, <code>billing.usdDelta</code> is <code>null</code>. No dollar savings are inferred.
           </div>
         </div>
 
@@ -665,7 +665,7 @@
               <button class="scope-tab" data-scope="mux" type="button">Mux &amp; Chaos</button>
               <button class="scope-tab" data-scope="lock" type="button">Rug-Pull</button>
             </div>
-            <span class="scope-ch">● LIVE SSE</span>
+            <span class="scope-ch">● DEMO</span>
           </div>
           <div class="scope-body" id="scopeBody"></div>
         </div>
@@ -872,21 +872,33 @@
       <div class="sec-head">
         <div>
           <div class="sec-k">04 // QUICK START &amp; AGENT SKILLS</div>
-          <h2 class="sec-title" data-i18n="instlTitle">Drop into your workflow in 10 seconds.</h2>
+          <h2 class="sec-title" data-i18n="instlTitle">Try the offline demo first.</h2>
         </div>
         <p class="sec-sub" data-i18n="instlSub">
-          Click any command block to copy directly to your clipboard.
+          Run the offline demo in an empty directory. The first download via Homebrew or npx needs a network connection.
         </p>
       </div>
 
       <div class="install-panel">
         <div class="install-tabs">
-          <button class="inst-tab active" data-inst="cli" type="button">CLI / Token Diet</button>
+          <button class="inst-tab active" data-inst="cli" data-i18n="demoTab" type="button">Offline demo</button>
+          <button class="inst-tab" data-inst="download" data-i18n="downloadTab" type="button">Get CLI</button>
           <button class="inst-tab" data-inst="mux" type="button">Mux &amp; Policy</button>
           <button class="inst-tab" data-inst="action" type="button">GitHub Action + SARIF</button>
           <button class="inst-tab" data-inst="claude" type="button">Claude / Codex Skill</button>
         </div>
         <div class="inst-body" id="instBody"></div>
+      </div>
+
+      <div class="sec-head" style="margin-top:32px">
+        <h2 class="sec-title" data-i18n="configTitle">Optional local client settings</h2>
+        <p class="sec-sub" data-i18n="configGuide">Use your own file path. <code>doctor</code> reads the file and <code>--dry-run</code> previews changes. After review, replace <code>--dry-run</code> with <code>--write</code> to confirm. A timestamped <code>.mcptape.bak</code> is saved before each change. There is no second prompt.</p>
+      </div>
+      <div class="install-panel">
+        <div class="inst-body">
+          <div class="code-row" data-copy="mcptape doctor --config .mcp.json"><pre>mcptape doctor --config .mcp.json</pre><span class="copy-state">COPY</span></div>
+          <div class="code-row" data-copy="mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200"><pre>mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200</pre><span class="copy-state">COPY</span></div>
+        </div>
       </div>
     </section>
 
@@ -945,15 +957,15 @@
 
     const INSTALLS = {
       cli: [
+        { cmd: 'mcptape audit --demo' },
+      ],
+      download: [
         { cmd: 'brew install xixihhhh/tap/mcptape' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo' },
       ],
       mux: [
         { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy init' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml' },
         { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
       ],
       action: [
@@ -1041,9 +1053,9 @@
         navInstall: 'Install',
         eyebrow: 'v0.4.0 · HOMEBREW + NPX · 0 NATIVE ADDONS · 0 RUNTIME DEPS',
         heroTitle: 'Inspect, auto-patch, and firewall <span class="amber">every MCP frame.</span>',
-        heroLead: 'Record MCP sessions with custom redaction rules. Export OTLP traces and locate the first change in tool order, templates or rendered newlines. Inspect offline reports before sharing.',
+        heroLead: 'Start in an empty directory with the CLI installed. The offline demo runs four mock servers, reads and writes no local configuration and prints only to the terminal.',
         ctaGitHub: 'VIEW ON GITHUB →',
-        heroFoot: 'Auto-discovers Claude Code · Cursor · Codex · Windsurf · VS Code — macOS, Linux & Windows.',
+        heroFoot: 'Token counts are estimates. Without billing records, <code>billing.usdDelta</code> is <code>null</code>. No dollar savings are inferred.',
         capTitle: 'Nine production instruments. One zero-dep CLI.',
         capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — Config Doctor, offline HTML reports, local JSONL tapes, YAML policy engine, and live SSE DevTools.',
         c1T: 'Schema Diet & Response Spill',
@@ -1068,8 +1080,12 @@
         instSub: 'Captured directly from the compiled mcptape binary running mcptape mux with Token-Diet compression, response spill, and declarative policy firewall.',
         cmpTitle: 'Purpose-built where generic proxies stop.',
         cmpSub: 'Hardware-grade MCP observability, token compression, argument firewalling, multiplexing, and CI gates without deploying a heavy cloud gateway.',
-        instlTitle: 'Drop into your workflow in 10 seconds.',
-        instlSub: 'Click any command block to copy directly to your clipboard.',
+        demoTab: 'Offline demo',
+        downloadTab: 'Get CLI',
+        configTitle: 'Optional local client settings',
+        configGuide: 'Use your own file path. <code>doctor</code> reads the file and <code>--dry-run</code> previews changes. After review, replace <code>--dry-run</code> with <code>--write</code> to confirm. A timestamped <code>.mcptape.bak</code> is saved before each change. There is no second prompt.',
+        instlTitle: 'Try the offline demo first.',
+        instlSub: 'Run the offline demo in an empty directory. The first download via Homebrew or npx needs a network connection.',
       },
       zh: {
         navCap: '核心能力',
@@ -1078,9 +1094,9 @@
         navInstall: '快速接入',
         eyebrow: 'v0.4.0 · HOMEBREW + NPX · 零原生插件 · 零运行时依赖',
         heroTitle: '体检、自动包裹并防护<span class="amber">每一帧 MCP 流量。</span>',
-        heroLead: '按自定义脱敏规则录制 MCP 会话，导出 OTLP 链路，定位工具换序、模板或尾换行的首处变化。可离线检查报告，再决定是否分享。',
+        heroLead: '装好 CLI 后在空目录运行离线合成演示。四个本地模拟服务只向终端输出结果，不读写任何本机配置，也不连接真实服务。',
         ctaGitHub: '前往 GITHUB →',
-        heroFoot: '自动发现 Claude Code · Cursor · Codex · Windsurf · VS Code —— 跨 macOS / Linux / Windows。',
+        heroFoot: 'Token 数是估算值。没有真实账单时，<code>billing.usdDelta</code> 为 <code>null</code>，不能据此推算省了多少钱。',
         capTitle: '九大生产级开发仪器，合一于零依赖 CLI。',
         capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— Config Doctor、离线 HTML 报告、本地 JSONL 磁带、YAML 策略引擎与实时 SSE 示波器面板。',
         c1T: '主动 Schema 瘦身与大响应溢写',
@@ -1105,8 +1121,12 @@
         instSub: '由编译后的 mcptape 二进制运行 mcptape mux（开启 Token 瘦身、响应溢写与参数防火墙）直接截获生成。',
         cmpTitle: '补齐通用代理与检查器缺失的最后一公里。',
         cmpSub: '无需部署沉重企业级网关，个人开发者与 CI 流水线即可拥有硬件级 MCP 可观测性、压缩、防火墙与多路复用能力。',
-        instlTitle: '10 秒接入你的开发与 CI 工作流。',
-        instlSub: '点击任意命令行即可直接复制到剪贴板。',
+        demoTab: '离线演示',
+        downloadTab: '获取 CLI',
+        configTitle: '可选 · 读取和修改本机客户端配置',
+        configGuide: '将路径换成你要检查的文件。<code>doctor</code> 只读检查，<code>--dry-run</code> 只预览。核对后将 <code>--dry-run</code> 换成 <code>--write</code> 即为显式确认，不会再次询问。修改前会先保存带时间戳的 <code>.mcptape.bak</code> 备份。',
+        instlTitle: '先试跑离线演示。',
+        instlSub: '请在空目录中试跑离线演示。首次通过 Homebrew 或 npx 下载工具需要联网。',
       }
     };
 

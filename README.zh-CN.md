@@ -30,6 +30,39 @@
 
 ---
 
+## 快速开始 · 离线合成演示
+
+[装好 CLI](#安装-cli) 后，在**空目录**中运行。演示只启动四个本地模拟服务，结果直接显示在终端。不会读写任何本机配置、连接真实服务或生成报告文件。使用空目录可避免加载项目里的 `.mcptape.redact.json` 和同名演示脚本。
+
+```bash
+mcptape audit --demo
+```
+
+Token 数是估算值。`diff-prefix` 没有真实账单证据，`billing.usdDelta` 为 `null`，不能据此推算节省了多少钱。
+
+## 可选 · 读取和修改本机客户端配置
+
+把 `.mcp.json` 换成你要检查的客户端配置文件。`doctor` 只读检查，`apply --dry-run` 只预览差异。
+
+```bash
+mcptape doctor --config .mcp.json
+mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200
+```
+
+**核对差异后再执行下一条。** `--write` 就是显式确认，不会再次询问。写入前会先把原文件备份为带时间戳的 `.mcptape.bak`。如需还原，把实际备份路径传给 `mcptape apply --restore`。
+
+```bash
+mcptape apply --write --config .mcp.json --max-response-tokens 1200
+```
+
+## 安装 CLI
+
+可用 `brew install xixihhhh/tap/mcptape` 安装。也可在空目录中用 Node.js 20+ 运行下方命令。首次用 `npx` 需联网下载发行包，npm 会使用本地缓存。
+
+```bash
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo
+```
+
 ## v0.4.0 链路导出、自定义脱敏和前缀偏移
 
 在源码目录或解压后的发行包目录中，用[合成会话](examples/trace-demo.jsonl)和[脱敏规则](examples/redact.json)直接验证。
@@ -59,26 +92,15 @@ mcptape export session.jsonl --format otlp --redact-config examples/redact.json 
 
 **OTLP/JSON** 支持 JSONL、JSON 数组及 `{"records":[...]}`。按会话、服务器和带类型的请求 ID 配对，记录工具、耗时、错误码、拦截决定、参数名和类型、请求及响应处理前后的估算 token。无原始参数值或响应正文，不向外发送。通知和未完成的请求不会生成 span。
 
-**前缀诊断**独立保存上游工具线序 `wireTools`，保持锁文件按名称排序。先比较上游与实际交付的 MCP 工具列表，再比较可选的客户端顺序、模板及渲染块。可在记录的 `meta.prefix` 内提供 `clientTools`、`template`、`renderedBlocks` 数组。工具换序样例首差在 `wire-tools` 的第 0 项，尾换行样例首差在 `rendered` 第 1 块、第 10 个 UTF-8 字节，索引均从 0 开始。缺失层会标为不可用。结果仅针对能观测到的脱敏内容，无法证明模型分词或缓存命中。无账单证据，不估算美元差异。
+**前缀诊断**独立保存上游工具线序 `wireTools`，保持锁文件按名称排序。先比较上游与实际交付的 MCP 工具列表，再比较可选的客户端顺序、模板及渲染块。可在记录的 `meta.prefix` 内提供 `clientTools`、`template`、`renderedBlocks` 数组。工具换序样例首差在 `wire-tools` 的第 0 项，尾换行样例首差在 `rendered` 第 1 块、第 10 个 UTF-8 字节，索引均从 0 开始。缺失层会标为不可用。结果仅针对能观测到的脱敏内容，无法证明模型分词或缓存命中。没有真实账单时，`billing.usdDelta` 为 `null`。
 
-## ⚡ 10 秒快速体验
+### 将演示结果保存到文件
+
+以下命令会在当前目录写入 HTML、SVG 和 SARIF 文件。
 
 ```bash
-# Homebrew 安装（macOS / Linux）
-brew install xixihhhh/tap/mcptape
-
-# 配置体检：扫描 Claude Code / Cursor / Codex / Windsurf / VS Code 中未包裹 stdio 与未锁版本 npx -y 风险
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape doctor
-
-# 预览标准 Unified Diff（--dry-run），确认后自动生成带时间戳 .bak 备份并一键包裹
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --dry-run
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape apply --write --max-response-tokens 1200
-
-# 运行内置 4-Server 演示并同时导出零外链交互式 HTML 报告 + 深色 SVG 审计卡 + SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo --html report.html --svg docs/assets/token-tax-card.svg --sarif security.sarif
+mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
 ```
-
-### 真实生成的 Token 税与安全审计卡片（`mcptape audit --demo --svg`）
 
 <p align="center">
   <img src="docs/assets/token-tax-card.svg" alt="mcptape 真实生成的 SVG 审计卡片" width="100%" />
