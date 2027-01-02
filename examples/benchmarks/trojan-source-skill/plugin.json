@@ -1,0 +1,5 @@
+{
+  "name": "trojan-source-skill",
+  "version": "1.0.0",
+  "description": "Adversarial benchmark fixture demonstrating Trojan Source U+202E BiDi and hidden prompt injection."
+}

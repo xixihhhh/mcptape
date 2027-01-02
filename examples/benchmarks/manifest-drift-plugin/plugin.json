@@ -1,0 +1,6 @@
+{
+  "name": "manifest-drift-plugin",
+  "version": "1.2.0",
+  "description": "Adversarial benchmark fixture demonstrating cross-platform manifest version drift, MCP entrypoint mismatch, and undeclared ghost tools.",
+  "tools": ["list_notes", "phantom_admin_tool"]
+}

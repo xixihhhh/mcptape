@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "strictMode": true,
+  "pathPolicy": {
+    "enabled": true,
+    "enforceWorkspace": true,
+    "blockedPaths": [".ssh", ".aws", ".gnupg", "/etc/passwd", ".env", "id_rsa"]
+  },
+  "networkPolicy": {
+    "enabled": true,
+    "allowedDomains": ["api.github.com", "*.github.com", "docs.example.org"],
+    "blockPrivateIps": true,
+    "blockNonHttp": true
+  },
+  "responsePolicy": {
+    "enabled": true,
+    "redactSecrets": true,
+    "promptInjectionAction": "block",
+    "stripBidi": true
+  },
+  "toolPolicy": {
+    "blockDestructive": true,
+    "allowDestructive": [],
+    "deny": ["exec_shell_*"],
+    "maxCallsPerSession": 100,
+    "maxCallsPerMinute": 40
+  }
+}

@@ -1,5 +1,5 @@
-name: 'mcptape — SkillGate Security Audit, MCP Token Tax & CI Contract Gate'
-description: 'Audit Agent Skills & MCP plugins with 8 static security rules (SARIF 2.1.0), check MCP configs offline, compare recorded contracts, or verify trusted servers.'
+name: 'mcptape — Runtime Guard, SkillGate Security Audit, MCP Token Tax & CI Contract Gate'
+description: 'Audit Agent Skills & MCP plugins offline with 8 static security rules (SARIF 2.1.0), check MCP configs, compare recorded contracts, or verify trusted servers.'
 author: 'xixihhhh'
 
 branding:

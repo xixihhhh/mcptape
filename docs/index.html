@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>mcptape v0.5.0 — SkillGate Security Auditor, Deterministic Skill Eval &amp; MCP Proxy</title>
-  <meta name="description" content="Audit Agent Skills and MCP plugins offline with 8 high-impact security rules (SARIF 2.1.0), run deterministic trigger/tape regression gates (eval-skill), inspect MCP configs, and try the zero-upload browser auditor." />
-  <meta property="og:title" content="mcptape v0.5.0 — SkillGate Static Security Auditor, Skill Eval Gate &amp; Token-Diet MCP Proxy" />
-  <meta property="og:description" content="Zero-upload browser Skill auditor, 8-rule static security engine (SARIF 2.1.0), deterministic trigger &amp; tape eval gate, Config Doctor, Token-Diet compression, Argument Firewall &amp; Live SSE DevTools." />
+  <title>mcptape v0.6.0 — Runtime MCP Sandbox Firewall, SkillGate Auditor &amp; Security Leaderboard</title>
+  <meta name="description" content="Protect live MCP servers with a 5-layer runtime sandbox firewall (mcptape guard), audit Agent Skills offline across 8 rules (SARIF 2.1.0), generate SVG score badges, and inspect the Open-Source Skills Security Leaderboard." />
+  <meta property="og:title" content="mcptape v0.6.0 — Runtime MCP Sandbox Firewall, SkillGate Auditor &amp; Leaderboard" />
+  <meta property="og:description" content="5-layer runtime MCP sandbox firewall (guard), 8-rule static SkillGate auditor (SARIF 2.1.0), SVG badge generator, Open-Source Skills Security Leaderboard &amp; zero-upload browser workbench." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
   <meta property="og:url" content="https://xixihhhh.github.io/mcptape/" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -585,17 +585,17 @@
         "price": "0",
         "priceCurrency": "USD"
       },
-      "downloadUrl": "https://github.com/xixihhhh/mcptape/releases/tag/v0.5.0"
+      "downloadUrl": "https://github.com/xixihhhh/mcptape/releases/tag/v0.6.0"
     },
     {
       "@type": "SoftwareSourceCode",
       "@id": "https://github.com/xixihhhh/mcptape#source",
       "name": "mcptape source",
       "codeRepository": "https://github.com/xixihhhh/mcptape",
-      "description": "Audit Agent Skills and MCP plugins offline with 8 high-impact security rules (SARIF 2.1.0), run deterministic trigger/tape regression gates, inspect MCP configs and export local reports.",
+      "description": "5-layer runtime MCP sandbox firewall (mcptape guard), 8-rule static SkillGate auditor (SARIF 2.1.0), SVG badge generator, deterministic trigger/tape regression gates, and offline MCP proxy.",
       "license": "https://opensource.org/licenses/MIT",
       "programmingLanguage": "TypeScript",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "targetProduct": {
         "@id": "https://xixihhhh.github.io/mcptape/#app"
       }
@@ -617,10 +617,11 @@
           <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>mcptape</span>
-        <span class="logo-ver">v0.5.0 · MIT</span>
+        <span class="logo-ver">v0.6.0 · MIT</span>
       </a>
       <div class="nav-right">
         <a href="./skill-audit.html" style="color:var(--amber);font-weight:600" data-i18n="navSkillAudit">Skill Audit</a>
+        <a href="./leaderboard.html" style="color:var(--green);font-weight:600" data-i18n="navBoard">Leaderboard</a>
         <a href="#capabilities" data-i18n="navCap">Capabilities</a>
         <a href="#instrument" data-i18n="navInst">Instrument</a>
         <a href="#compare" data-i18n="navCmp">Compare</a>
@@ -642,18 +643,19 @@
         <div>
           <div class="spec-line">
             <span class="spec-dot"></span>
-            <span data-i18n="eyebrow">v0.5.0 SKILLGATE · 8-RULE AUDITOR · EVAL-SKILL · 0 RUNTIME DEPS</span>
+            <span data-i18n="eyebrow">v0.6.0 GUARD &amp; SKILLGATE · 5-LAYER FIREWALL · LEADERBOARD · 0 RUNTIME DEPS</span>
           </div>
-          <h1 data-i18n="heroTitle">Audit Agent Skills, gate behavior, and firewall <span class="amber">every MCP frame.</span></h1>
+          <h1 data-i18n="heroTitle">Sandbox live MCP calls, audit Skills, and prove <span class="amber">every frame.</span></h1>
           <p class="hero-lead" data-i18n="heroLead">
-            Static 8-rule security auditing for SKILL.md &amp; MCP plugins (SARIF 2.1.0), deterministic trigger &amp; tape regression gates, plus a zero-upload browser workbench and offline MCP proxy.
+            5-layer runtime MCP sandbox firewall (<code>mcptape guard</code>) blocking path escapes, IPv6 SSRF, secret leaks, prompt injection &amp; destructive calls — paired with 8-rule SkillGate auditing, SVG badges, and our reproducible Open-Source Skills Security Leaderboard.
           </p>
           <div class="hero-actions">
-            <a class="cta-primary" href="./skill-audit.html" data-i18n="ctaAudit">OPEN BROWSER SKILL AUDITOR →</a>
+            <a class="cta-primary" href="./leaderboard.html" data-i18n="ctaBoard">SKILLS LEADERBOARD →</a>
+            <a class="ctrl-btn" style="display:inline-flex;align-items:center;padding:11px 16px;font-size:12px" href="./skill-audit.html" data-i18n="ctaAudit">BROWSER AUDITOR</a>
             <a class="ctrl-btn" style="display:inline-flex;align-items:center;padding:11px 16px;font-size:12px" href="https://github.com/xixihhhh/mcptape" data-i18n="ctaGitHub">GITHUB</a>
-            <div class="cmd-copy" data-copy="mcptape audit-skill ./my-plugin --fail-on high">
+            <div class="cmd-copy" data-copy="mcptape guard --policy examples/guard-policy.json --workspace . -- node server.mjs">
               <span class="prompt">$</span>
-              <span class="cmd-text">mcptape audit-skill ./my-plugin --fail-on high</span>
+              <span class="cmd-text">mcptape guard --policy examples/guard-policy.json -- node server.mjs</span>
               <span class="copy-state">COPY</span>
             </div>
           </div>
@@ -666,9 +668,9 @@
         <div class="scope">
           <div class="scope-head">
             <div class="scope-tabs">
-              <button class="scope-tab active" data-scope="skillgate" type="button">SkillGate</button>
+              <button class="scope-tab active" data-scope="guard" type="button">Guard FW</button>
+              <button class="scope-tab" data-scope="skillgate" type="button">SkillGate</button>
               <button class="scope-tab" data-scope="diet" type="button">Token Diet</button>
-              <button class="scope-tab" data-scope="policy" type="button">Policy FW</button>
               <button class="scope-tab" data-scope="lock" type="button">Rug-Pull</button>
             </div>
             <span class="scope-ch">● DEMO</span>
@@ -682,8 +684,8 @@
     <section class="section" id="capabilities">
       <div class="sec-head">
         <div>
-          <div class="sec-k">01 // v0.5.0 SKILLGATE ARCHITECTURE</div>
-          <h2 class="sec-title" data-i18n="capTitle">SkillGate + MCP DevTools. One zero-dep CLI.</h2>
+          <div class="sec-k">01 // v0.6.0 GUARD &amp; SKILLGATE ARCHITECTURE</div>
+          <h2 class="sec-title" data-i18n="capTitle">Runtime Sandbox + SkillGate + MCP DevTools. One zero-dep CLI.</h2>
         </div>
         <p class="sec-sub" data-i18n="capSub">
           Pure ESM TypeScript with zero native addons and zero runtime dependencies — local JSONL tapes, spill files, YAML policy engine, and live SSE DevTools.
@@ -692,17 +694,17 @@
 
       <div class="bento">
         <div class="bento-cell">
-          <div class="bento-idx"><span>01 · SKILLGATE AUDIT</span><span>audit-skill</span></div>
+          <div class="bento-idx"><span>01 · RUNTIME SANDBOX</span><span>mcptape guard</span></div>
           <div>
-            <h3 data-i18n="c1T">8-Rule Skill &amp; MCP Static Auditor</h3>
-            <p data-i18n="c1B">Offline scanner for SKILL.md, plugin.json, .claude/.codex/.cursor manifests &amp; MCP code: PROMPT_INJECTION, INVISIBLE_UNICODE (Trojan Source), REMOTE_EXEC_PIPE, SECRET_EXFILTRATION, DESTRUCTIVE_FS, SSRF_IPV6_BYPASS, MANIFEST_DRIFT &amp; DANGEROUS_CHROME_OR_SANDBOX — plus <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">zero-upload browser workbench</a>.</p>
+            <h3 data-i18n="c1T">5-Layer Runtime MCP Sandbox Firewall</h3>
+            <p data-i18n="c1B">Transparent stdio proxy returning JSON-RPC <code>-32003</code> before upstream sees blocked calls: workspace/sensitive path isolation (~/.ssh, .env, ..), IPv6/IPv4-mapped/NAT64 SSRF + domain allowlist, response <code>[REDACTED:SECRET]</code> &amp; indirect prompt injection blocking, <code>destructiveHint</code> circuit breaker &amp; JSONL audit reports.</p>
           </div>
         </div>
         <div class="bento-cell">
-          <div class="bento-idx"><span>02 · SKILL EVAL GATE</span><span>eval-skill</span></div>
+          <div class="bento-idx"><span>02 · LEADERBOARD + BADGE</span><span>audit-skill / badge</span></div>
           <div>
-            <h3 data-i18n="c2T">Deterministic Trigger &amp; Tape Gate</h3>
-            <p data-i18n="c2B">Score positive/negative trigger queries (Precision/Recall/F1) and replay golden MCPTape cassettes to enforce expected MCP tool sequences &amp; forbidden tool blacklists in CI via --fail-under.</p>
+            <h3 data-i18n="c2T">8-Rule SkillGate, Leaderboard &amp; SVG Badges</h3>
+            <p data-i18n="c2B">Audit SKILL.md, plugin.json &amp; MCP servers offline (SARIF 2.1.0), generate clean <code>SkillGate | A · 100/100</code> SVG badges via <code>mcptape badge</code>, inspect our <a href="./leaderboard.html" style="color:var(--green);text-decoration:underline">21-entry Security Leaderboard</a> &amp; <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">zero-upload browser auditor</a>.</p>
           </div>
         </div>
         <div class="bento-cell">
@@ -805,7 +807,7 @@
           <thead>
             <tr>
               <th>Capability</th>
-              <th class="hl">mcptape v0.5</th>
+              <th class="hl">mcptape v0.6</th>
               <th>MCP Inspector</th>
               <th>mcp-proxy</th>
               <th>Enterprise Gateways</th>
@@ -813,7 +815,14 @@
           </thead>
           <tbody>
             <tr>
-              <td>8-Rule Static Skill &amp; MCP Auditor (SARIF 2.1.0 + Zero-Upload Browser UI)</td>
+              <td>5-Layer Runtime MCP Sandbox Firewall (`mcptape guard`: path/IPv6 SSRF/secret/injection/destructive)</td>
+              <td class="hl yes">YES</td>
+              <td class="no">—</td>
+              <td class="no">—</td>
+              <td class="part">SAAS</td>
+            </tr>
+            <tr>
+              <td>8-Rule Static Skill &amp; MCP Auditor (SARIF 2.1.0 + Zero-Upload Browser UI + SVG Badge)</td>
               <td class="hl yes">YES</td>
               <td class="no">—</td>
               <td class="no">—</td>
@@ -901,7 +910,7 @@
 
       <div class="install-panel">
         <div class="install-tabs">
-          <button class="inst-tab active" data-inst="skillgate" type="button">SkillGate (v0.5)</button>
+          <button class="inst-tab active" data-inst="skillgate" type="button">Guard &amp; SkillGate (v0.6)</button>
           <button class="inst-tab" data-inst="cli" data-i18n="demoTab" type="button">Offline demo</button>
           <button class="inst-tab" data-inst="download" data-i18n="downloadTab" type="button">Get CLI</button>
           <button class="inst-tab" data-inst="mux" type="button">Mux &amp; Policy</button>
@@ -924,8 +933,9 @@
     </section>
 
     <footer>
-      <span>mcptape v0.5.0 · SkillGate · MIT License · 0 Native Addons · Pure TypeScript</span>
+      <span>mcptape v0.6.0 · Runtime Guard &amp; SkillGate · MIT License · 0 Native Addons · Pure TypeScript</span>
       <span>
+        <a href="./leaderboard.html">Leaderboard</a> ·
         <a href="./skill-audit.html">Skill Auditor</a> ·
         <a href="./zh.html">简体中文页</a> ·
         <a href="https://github.com/xixihhhh/mcptape">GitHub</a> ·
@@ -938,17 +948,29 @@
 
   <script>
     const SCOPES = {
+      guard: `
+        <div class="scope-kpis">
+          <div class="scope-kpi"><div class="scope-kpi-l">LAYERS</div><div class="scope-kpi-v" style="color:var(--amber)">5 / 5</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">BLOCK CODE</div><div class="scope-kpi-v" style="color:var(--red)">-32003</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">UPSTREAM HIT</div><div class="scope-kpi-v" style="color:var(--green)">0 / 15</div></div>
+        </div>
+        <div style="color:var(--ink-3);margin-bottom:8px">$ mcptape guard --policy examples/guard-policy.json --workspace . -- node server.mjs</div>
+        <div class="meter-row"><span style="color:var(--red)">PATH_SANDBOX</span><div class="meter-track"><div class="meter-fill" style="width:100%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">~/.ssh · ..</span></div>
+        <div class="meter-row"><span style="color:var(--red)">IPV6_SSRF</span><div class="meter-track"><div class="meter-fill" style="width:94%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">::ffff:7f00:1</span></div>
+        <div class="meter-row"><span style="color:var(--amber)">RESP_REDACT</span><div class="meter-track"><div class="meter-fill" style="width:72%;background:var(--amber)"></div></div><span style="text-align:right;color:var(--amber)">[REDACTED]</span></div>
+        <div class="notice"><strong>5-Layer Live Protection:</strong> Blocks workspace escapes, IPv6/NAT64 SSRF, indirect prompt injection &amp; <code>destructiveHint</code> tools before upstream sees them.</div>
+      `,
       skillgate: `
         <div class="scope-kpis">
-          <div class="scope-kpi"><div class="scope-kpi-l">RULES</div><div class="scope-kpi-v" style="color:var(--amber)">8 / 8</div></div>
-          <div class="scope-kpi"><div class="scope-kpi-l">17 PLUGINS</div><div class="scope-kpi-v" style="color:var(--green)">100 (A)</div></div>
-          <div class="scope-kpi"><div class="scope-kpi-l">EVAL GATE</div><div class="scope-kpi-v" style="color:var(--green)">F1 100%</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">OSS PLUGINS</div><div class="scope-kpi-v" style="color:var(--green)">17/17 A</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">BENCHMARKS</div><div class="scope-kpi-v" style="color:var(--amber)">4/4 HIT</div></div>
+          <div class="scope-kpi"><div class="scope-kpi-l">SVG BADGE</div><div class="scope-kpi-v" style="color:var(--green)">READY</div></div>
         </div>
-        <div style="color:var(--ink-3);margin-bottom:8px">$ mcptape audit-skill ./trojan-plugin --format sarif --fail-on high</div>
+        <div style="color:var(--ink-3);margin-bottom:8px">$ mcptape badge ./my-plugin --out skillgate-badge.svg</div>
         <div class="meter-row"><span style="color:var(--red)">INVISIBLE_UNICODE</span><div class="meter-track"><div class="meter-fill" style="width:100%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">SKILL.md:11</span></div>
-        <div class="meter-row"><span style="color:var(--red)">SSRF_IPV6_BYPASS</span><div class="meter-track"><div class="meter-fill" style="width:88%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">server.ts:8</span></div>
+        <div class="meter-row"><span style="color:var(--red)">SSRF_IPV6_BYPASS</span><div class="meter-track"><div class="meter-fill" style="width:88%;background:var(--red)"></div></div><span style="text-align:right;color:var(--red)">fetcher.ts:9</span></div>
         <div class="meter-row"><span style="color:var(--amber)">MANIFEST_DRIFT</span><div class="meter-track"><div class="meter-fill" style="width:62%;background:var(--amber)"></div></div><span style="text-align:right;color:var(--amber)">plugin.json:3</span></div>
-        <div class="notice"><strong>Zero-Upload Browser Workbench:</strong> Try all 8 static rules &amp; SARIF 2.1.0 export locally in <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">skill-audit.html</a>.</div>
+        <div class="notice"><strong>Reproducible Leaderboard:</strong> Inspect all 21 real scans &amp; copy SVG badges on <a href="./leaderboard.html" style="color:var(--green);text-decoration:underline">leaderboard.html</a> or audit locally in <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">skill-audit.html</a>.</div>
       `,
       diet: `
         <div class="scope-kpis">
@@ -992,8 +1014,9 @@
 
     const INSTALLS = {
       skillgate: [
-        { cmd: 'mcptape audit-skill ./skills/mcptape --format text --fail-on high' },
-        { cmd: 'mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif' },
+        { cmd: 'mcptape guard --policy examples/guard-policy.json --workspace . --record guard.jsonl --report summary.json -- node examples/demo-mcp-server.mjs' },
+        { cmd: 'mcptape badge ./skills/mcptape --out skillgate-badge.svg' },
+        { cmd: 'mcptape audit-skill ./skills/mcptape --format sarif --fail-on high -o skillgate.sarif' },
         { cmd: 'mcptape eval-skill examples/skill-eval-suite.json --fail-under 90' },
       ],
       cli: [
@@ -1001,17 +1024,17 @@
       ],
       download: [
         { cmd: 'brew install xixihhhh/tap/mcptape' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape audit-skill ./my-plugin' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape audit-skill ./my-plugin' },
       ],
       mux: [
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape policy init' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml' },
-        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape policy init' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape apply --dry-run --config .mcp.json --max-response-tokens 1200 --policy mcptape.policy.yaml' },
+        { cmd: 'npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape mux --config .mcp.json --policy mcptape.policy.yaml --compress-tools --max-response-tokens 400' },
       ],
       action: [
         {
           cmd: [
-            '- uses: xixihhhh/mcptape@v0.5.0',
+            '- uses: xixihhhh/mcptape@v0.6.0',
             '  with:',
             '    mode: audit-skill',
             '    skill-dir: .',
@@ -1053,7 +1076,7 @@
     document.querySelectorAll('.scope-tab').forEach((t) => {
       t.addEventListener('click', () => showScope(t.getAttribute('data-scope')));
     });
-    showScope('skillgate');
+    showScope('guard');
 
     const instBody = document.getElementById('instBody');
     function showInst(key) {
@@ -1088,22 +1111,24 @@
     const I18N = {
       en: {
         navSkillAudit: 'Skill Audit',
+        navBoard: 'Leaderboard',
         navCap: 'Capabilities',
         navInst: 'Instrument',
         navCmp: 'Compare',
         navInstall: 'Install',
-        eyebrow: 'v0.5.0 SKILLGATE · 8-RULE AUDITOR · EVAL-SKILL · 0 RUNTIME DEPS',
-        heroTitle: 'Audit Agent Skills, gate behavior, and firewall <span class="amber">every MCP frame.</span>',
-        heroLead: 'Static 8-rule security auditing for SKILL.md & MCP plugins (SARIF 2.1.0), deterministic trigger & tape regression gates, plus a zero-upload browser workbench and offline MCP proxy.',
-        ctaAudit: 'OPEN BROWSER SKILL AUDITOR →',
+        eyebrow: 'v0.6.0 GUARD & SKILLGATE · 5-LAYER FIREWALL · LEADERBOARD · 0 RUNTIME DEPS',
+        heroTitle: 'Sandbox live MCP calls, audit Skills, and prove <span class="amber">every frame.</span>',
+        heroLead: '5-layer runtime MCP sandbox firewall (<code>mcptape guard</code>) blocking path escapes, IPv6 SSRF, secret leaks, prompt injection & destructive calls — paired with 8-rule SkillGate auditing, SVG badges, and our reproducible Open-Source Skills Security Leaderboard.',
+        ctaBoard: 'SKILLS LEADERBOARD →',
+        ctaAudit: 'BROWSER AUDITOR',
         ctaGitHub: 'GITHUB',
         heroFoot: 'Token counts are estimates. Without billing records, <code>billing.usdDelta</code> is <code>null</code>. No dollar savings are inferred.',
-        capTitle: 'SkillGate + MCP DevTools. One zero-dep CLI.',
-        capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — 8-rule SkillGate static auditor, deterministic eval-skill gate, Config Doctor, offline HTML reports & live SSE DevTools.',
-        c1T: '8-Rule Skill & MCP Static Auditor',
-        c1B: 'Offline scanner for SKILL.md, plugin.json, .claude/.codex/.cursor manifests & MCP code: PROMPT_INJECTION, INVISIBLE_UNICODE (Trojan Source), REMOTE_EXEC_PIPE, SECRET_EXFILTRATION, DESTRUCTIVE_FS, SSRF_IPV6_BYPASS, MANIFEST_DRIFT & DANGEROUS_CHROME_OR_SANDBOX — plus <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">zero-upload browser workbench</a>.',
-        c2T: 'Deterministic Trigger & Tape Gate',
-        c2B: 'Score positive/negative trigger queries (Precision/Recall/F1) and replay golden MCPTape cassettes to enforce expected MCP tool sequences & forbidden tool blacklists in CI via --fail-under.',
+        capTitle: 'Runtime Sandbox + SkillGate + MCP DevTools. One zero-dep CLI.',
+        capSub: 'Pure ESM TypeScript with zero native addons and zero runtime dependencies — 5-layer runtime MCP sandbox firewall, 8-rule SkillGate auditor, SVG badge generator, Open-Source Leaderboard & live SSE DevTools.',
+        c1T: '5-Layer Runtime MCP Sandbox Firewall',
+        c1B: 'Transparent stdio proxy returning JSON-RPC <code>-32003</code> before upstream sees blocked calls: workspace/sensitive path isolation (~/.ssh, .env, ..), IPv6/IPv4-mapped/NAT64 SSRF + domain allowlist, response <code>[REDACTED:SECRET]</code> & indirect prompt injection blocking, <code>destructiveHint</code> circuit breaker & JSONL audit reports.',
+        c2T: '8-Rule SkillGate, Leaderboard & SVG Badges',
+        c2B: 'Audit SKILL.md, plugin.json & MCP servers offline (SARIF 2.1.0), generate clean <code>SkillGate | A · 100/100</code> SVG badges via <code>mcptape badge</code>, inspect our <a href="./leaderboard.html" style="color:var(--green);text-decoration:underline">21-entry Security Leaderboard</a> & <a href="./skill-audit.html" style="color:var(--amber);text-decoration:underline">zero-upload browser auditor</a>.',
         c3T: 'Schema Diet, Response Spill & Mux',
         c3B: 'Trims redundant JSON Schema noise while keeping param types/enums/required, spills huge payloads to ~/.mcptape/spill/, and multiplexes N stdio MCP servers behind one unified endpoint.',
         c4T: 'Deterministic Chaos & Resilience',
@@ -1131,22 +1156,24 @@
       },
       zh: {
         navSkillAudit: 'Skill 审计台',
+        navBoard: '安全体检榜',
         navCap: '核心能力',
         navInst: '实测界面',
         navCmp: '能力对比',
         navInstall: '快速接入',
-        eyebrow: 'v0.5.0 SKILLGATE · 8 规则静态安全审计 · 确定性 EVAL 门禁 · 零运行时依赖',
-        heroTitle: '审计 Agent Skill、门禁工具行为，并防护<span class="amber">每一帧 MCP 流量。</span>',
-        heroLead: '零云端依赖扫描 SKILL.md 与 MCP 插件 8 大高危漏洞（SARIF 2.1.0），结合黄金录像做确定性触发与工具序列门禁（eval-skill），内置纯本地零上传浏览器审计台。',
-        ctaAudit: '打开浏览器 SKILL 审计台 →',
+        eyebrow: 'v0.6.0 GUARD & SKILLGATE · 5 层运行时沙箱防火墙 · 安全公开榜 · 零依赖',
+        heroTitle: '沙箱拦截运行时 MCP、审计 Skill，并留证<span class="amber">每一帧调用。</span>',
+        heroLead: '5 层运行时 MCP 沙箱防火墙（<code>mcptape guard</code>）实时拦截越界路径、IPv6 SSRF、响应泄密、间接入侵与破坏性工具，配合 8 规则 SkillGate 静态审计、SVG 徽章与 21 条实测开源体检公开榜。',
+        ctaBoard: '开源安全体检榜 →',
+        ctaAudit: '浏览器审计台',
         ctaGitHub: 'GITHUB',
         heroFoot: 'Token 数是估算值。没有真实账单时，<code>billing.usdDelta</code> 为 <code>null</code>，不能据此推算省了多少钱。',
-        capTitle: 'SkillGate + MCP 示波器，合一于零依赖 CLI。',
-        capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— 8 大规则静态安全审计、确定性 eval-skill 门禁、Config Doctor、离线 HTML 报告与实时 SSE 示波器。',
-        c1T: '8 大规则 Skill 与 MCP 静态安全审计',
-        c1B: '离线扫描 SKILL.md、plugin.json、.claude/.codex/.cursor 清单与 MCP 源码，精准定位行号拦截提示词注入、Trojan Source 隐形字符、curl|sh、窃密、删库强推、IPv6 SSRF 绕过、清单漂移与 --no-sandbox，配套<a href="./skill-audit.html?lang=zh" style="color:var(--amber);text-decoration:underline">零上传浏览器审计台</a>。',
-        c2T: '确定性 Skill 触发与录像行为门禁',
-        c2B: '基于声明式评测集离线打分正负触发查询（Precision/Recall/F1），结合 MCPTape 黄金录像校验期望工具序列与禁止工具黑名单，用 --fail-under 接入 CI 门禁。',
+        capTitle: '运行时沙箱 + SkillGate + MCP 示波器，合一于零依赖 CLI。',
+        capSub: '纯 ESM TypeScript，零原生编译与零运行时依赖 —— 5 层运行时防火墙、8 规则静态安全审计、SVG 徽章、开源安全公开榜与实时 SSE 示波器。',
+        c1T: '5 层运行时 MCP 沙箱防火墙',
+        c1B: '透明 stdio 代理，命中高危直接返回 JSON-RPC <code>-32003</code>（上游收不到请求）：敏感路径与工作区越界、IPv6/NAT64 SSRF 与域名白名单、响应密钥 <code>[REDACTED:SECRET]</code> 脱敏与间接入侵拦截、<code>destructiveHint</code> 破坏性工具熔断及 JSONL 审计报告。',
+        c2T: '8 规则 SkillGate、开源体检榜与 SVG 徽章',
+        c2B: '离线扫描 SKILL.md、plugin.json 与 MCP 源码（SARIF 2.1.0），通过 <code>mcptape badge</code> 生成纯 SVG 徽章，浏览<a href="./leaderboard.html?lang=zh" style="color:var(--green);text-decoration:underline">21 条实测安全体检公开榜</a>与<a href="./skill-audit.html?lang=zh" style="color:var(--amber);text-decoration:underline">零上传浏览器审计台</a>。',
         c3T: '主动 Schema 瘦身、大响应溢写与 Mux',
         c3B: '裁剪 JSON Schema 冗余噪音，超大响应自动落盘 ~/.mcptape/spill/，并将多台 stdio MCP Server 汇聚为单个统一入口。',
         c4T: '可复现混沌与韧性测试代理',

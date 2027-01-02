@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/mcp/missing_server.py"]
+    }
+  }
+}

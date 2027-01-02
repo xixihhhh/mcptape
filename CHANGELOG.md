@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+### Added
+- **5-Layer Runtime MCP Sandbox Firewall (`src/guard/` + `mcptape guard`)**:
+  - Transparent stdio JSON-RPC proxy (`mcptape guard --policy <policy.json> [--workspace <dir>] [--record <audit.jsonl>] [--report <summary.json>] -- <mcp-cmd...>`) enforcing 5 live runtime defense layers:
+    1. **Sensitive Path & Workspace Sandbox**: Recursively scans `tools/call` arguments (strings, arrays, nested objects, URL-encoded segments, symlinks) to block `~/.ssh`, `~/.aws`, `~/.gnupg`, `/etc/passwd`, `.env`, `id_rsa`, and `..` workspace escapes with JSON-RPC `-32003` before upstream receives the request.
+    2. **Outbound URL Allowlist & 128-bit IPv6/IPv4 SSRF Blocking**: Evaluates domain allowlists plus private/loopback/metadata IPv4, WHATWG hex IPv4-mapped IPv6 (`::ffff:7f00:1`), NAT64 (`64:ff9b::`), 6to4 (`2002::/16`), link-local (`fe80::/10`), ULA (`fc00::/7`), and zone-scoped addresses (`%eth0`).
+    3. **Response Secret Redaction & Indirect Prompt Injection Blocking**: Irreversibly redacts response secrets (`sk-...`, `ghp_...`, `AKIA...`, `Bearer ...`, PEM keys) to `[REDACTED:SECRET]`, and blocks (`-32003`) or quarantines (`warn`) indirect prompt injection (`<system>`, `ignore previous instructions`) and Trojan Source `U+202E` BiDi controls.
+    4. **Destructive Tool Circuit Breaker & Rate Limits**: Automatically inspects upstream `tools/list` `annotations.destructiveHint === true` (with in-flight discovery barrier against pipeline races), tool allow/deny lists, and per-session / per-minute call caps.
+    5. **Redacted JSONL Audit Recording & Summary Report**: Emits `--record <audit.jsonl>` event streams and `--report <summary.json>` session statistics for CI assertions and post-incident forensics.
+  - Ships starter policy `examples/guard-policy.json` and end-to-end adversarial child-process integration tests (`tests/guard.test.ts`).
+- **SkillGate SVG Badge Generator (`mcptape badge`) & Open-Source Skills Security Leaderboard (`docs/leaderboard.html`)**:
+  - Added `mcptape badge <plugin-dir> --out <badge.svg>` (`--style flat|instrument`, `--label`) rendering crisp zero-CDN SVG score badges (e.g. `SkillGate | A · 100/100`).
+  - Added 4 reproducible standard adversarial benchmark fixtures under `examples/benchmarks/` (`trojan-source-skill`, `weak-ipv6-ssrf-plugin`, `secret-exfil-skill`, `manifest-drift-plugin`).
+  - Published bilingual `docs/leaderboard.html` (with strict self-referencing canonical URL, filter/search, expandable 8-rule findings, reproducible CLI commands, and 1-click SVG badge copy) backed by real deterministic offline scans of 17 open-source plugins and 4 adversarial benchmarks (`docs/assets/leaderboard-data.json`).
+- **Official Plugin Directory Readiness**:
+  - Added crisp 512×512 PNG brand icon (`.claude-plugin/icon.png`) and synchronized `0.6.0` manifests with `icon` across `plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `package.json`, `server.json`, and `skills/mcptape/SKILL.md`.
+  - Verified `claude plugin validate --strict .` and `--profile directory` pass with 0 errors, 0 warnings, and 0 `ICON_MISSING`.
+
 ## [0.5.0] - 2027-01-01
 
 ### Added
@@ -73,7 +92,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `mcptape replay` & `mcptape verify`: deterministic offline CI VCR stdio server and regression verifier.
 - `mcptape ui`: zero-CDN local DevTools Inspector (`http://127.0.0.1:7777`).
 
-[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/xixihhhh/mcptape/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/xixihhhh/mcptape/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xixihhhh/mcptape/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xixihhhh/mcptape/compare/v0.2.0...v0.3.0

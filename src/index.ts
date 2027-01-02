@@ -153,3 +153,15 @@ export {
   type SkillEvalFormat,
   type EvalSkillCommandOptions,
 } from './commands/eval-skill.js';
+export {
+  renderSkillBadgeSvg,
+  type SkillBadgeStyle,
+  type SkillBadgeOptions,
+} from './core/badge.js';
+export {
+  runBadgeCommand,
+  parseBadgeStyle,
+  type BadgeCommandOptions,
+} from './commands/badge.js';
+export { runGuardCommand, type GuardCommandOptions } from './commands/guard.js';
+export * from './guard/index.js';

@@ -1,0 +1,13 @@
+{
+  "name": "mcptape",
+  "version": "0.6.0",
+  "icon": "./.claude-plugin/icon.png",
+  "description": "5-layer runtime MCP sandbox firewall (`mcptape guard`), SkillGate 8-rule static security auditor (SARIF 2.1.0), SVG badge generator (`mcptape badge`), deterministic Skill eval gate (`eval-skill`), Token-Diet proxy, and offline CI VCR.",
+  "author": {
+    "name": "xixihhhh",
+    "url": "https://github.com/xixihhhh"
+  },
+  "homepage": "https://xixihhhh.github.io/mcptape/",
+  "repository": "https://github.com/xixihhhh/mcptape",
+  "license": "MIT"
+}

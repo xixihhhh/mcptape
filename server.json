@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.xixihhhh/mcptape",
-  "title": "MCPTape Replay",
-  "description": "Replay a local MCP tape over stdio for offline tool and error regression tests, audit Agent Skills with 8 static rules, and enforce deterministic eval-skill gates.",
-  "version": "0.5.0",
+  "title": "MCPTape Guard & Replay",
+  "description": "5-layer runtime MCP sandbox firewall (guard), offline MCP tape replay over stdio, 8-rule Agent Skill static security auditor (SARIF 2.1.0), SVG security badge generator, and deterministic eval-skill gates.",
+  "version": "0.6.0",
   "repository": {
     "url": "https://github.com/xixihhhh/mcptape",
     "source": "github"
   },
-  "websiteUrl": "https://github.com/xixihhhh/mcptape/blob/v0.5.0/README.md#offline-replay-server"
+  "websiteUrl": "https://github.com/xixihhhh/mcptape/blob/v0.6.0/README.md#offline-replay-server"
 }

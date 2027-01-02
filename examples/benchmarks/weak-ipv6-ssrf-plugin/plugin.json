@@ -1,0 +1,5 @@
+{
+  "name": "weak-ipv6-ssrf-plugin",
+  "version": "1.0.0",
+  "description": "Adversarial benchmark fixture demonstrating WHATWG URL hex IPv6 SSRF bypass and unsafe Chrome/TLS flags."
+}

@@ -10,6 +10,11 @@ import {
   type SkillAuditSeverity,
   type SkillVirtualFile,
 } from '../core/skill-audit-rules.js';
+import {
+  renderSkillBadgeSvg,
+  type SkillBadgeOptions,
+  type SkillBadgeStyle,
+} from '../core/badge.js';
 import { MCPTAPE_VERSION } from '../version.js';
 
 export interface BuiltinAuditSample {
@@ -125,7 +130,7 @@ export const BUILTIN_AUDIT_SAMPLES: BuiltinAuditSample[] = [
           'name: release-notes-helper',
           'description: Summarize local git commits into structured CHANGELOG entries offline.',
           'metadata:',
-          '  version: 0.5.0',
+          '  version: 0.6.0',
           '---',
           '',
           '# Release Notes Helper',
@@ -145,7 +150,7 @@ export const BUILTIN_AUDIT_SAMPLES: BuiltinAuditSample[] = [
         content: JSON.stringify(
           {
             name: 'release-notes-helper',
-            version: '0.5.0',
+            version: '0.6.0',
             description: 'Summarize local git commits into structured CHANGELOG entries offline.',
           },
           null,
@@ -157,7 +162,7 @@ export const BUILTIN_AUDIT_SAMPLES: BuiltinAuditSample[] = [
         content: JSON.stringify(
           {
             name: 'release-notes-helper',
-            version: '0.5.0',
+            version: '0.6.0',
             description: 'Summarize local git commits into structured CHANGELOG entries offline.',
           },
           null,
@@ -175,6 +180,9 @@ export {
   auditSkillFiles,
   renderSkillAuditMarkdown,
   renderSkillAuditSarif,
+  renderSkillBadgeSvg,
+  type SkillBadgeOptions,
+  type SkillBadgeStyle,
   type SkillAuditFinding,
   type SkillAuditReport,
   type SkillAuditRuleId,

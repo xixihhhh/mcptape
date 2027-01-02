@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SkillGate Static Security Audit Workbench — mcptape v0.5.0</title>
+  <title>SkillGate Static Security Audit Workbench — mcptape v0.6.0</title>
   <meta name="description" content="100% client-side, zero-upload static security auditor for Agent Skills (SKILL.md), plugin.json manifests, and MCP servers. Checks 8 high-impact rules with line highlights and 1-click SARIF 2.1.0 / Markdown export." />
   <meta property="og:title" content="mcptape SkillGate — Zero-Upload Agent Skill &amp; MCP Static Security Auditor" />
   <meta property="og:description" content="Audit SKILL.md, plugin.json, and MCP server code locally in your browser. Zero upload, 8 real-world rules, line-level highlights, and SARIF 2.1.0 export." />
@@ -21,7 +21,7 @@
     "url": "https://xixihhhh.github.io/mcptape/skill-audit.html",
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Any (Browser, 100% Client-Side)",
-    "softwareVersion": "0.5.0",
+    "softwareVersion": "0.6.0",
     "license": "https://opensource.org/licenses/MIT",
     "offers": {
       "@type": "Offer",
@@ -724,12 +724,13 @@
           <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>mcptape</span>
-        <span class="logo-ver">v0.5.0 · SKILLGATE</span>
+        <span class="logo-ver">v0.6.0 · SKILLGATE</span>
       </a>
       <div class="nav-right">
         <a href="./" data-i18n="navEn">Home (EN)</a>
         <a href="./zh.html" data-i18n="navZh">中文首页</a>
         <a href="./skill-audit.html" class="active-link" data-i18n="navAudit">Skill Audit</a>
+        <a href="./leaderboard.html" data-i18n="navBoard">Leaderboard</a>
         <a href="https://github.com/xixihhhh/mcptape">GitHub</a>
         <div class="nav-controls">
           <button class="ctrl-btn" id="themeToggle" type="button">LIGHT</button>
@@ -848,8 +849,9 @@
     </div>
 
     <footer>
-      <span>mcptape v0.5.0 · SkillGate Zero-Upload Workbench · MIT License</span>
+      <span>mcptape v0.6.0 · SkillGate Zero-Upload Workbench · MIT License</span>
       <span>
+        <a href="./leaderboard.html">Leaderboard</a> ·
         <a href="./">English Home</a> ·
         <a href="./zh.html">简体中文首页</a> ·
         <a href="https://github.com/xixihhhh/mcptape">GitHub</a> ·
@@ -873,6 +875,7 @@
           navEn: 'Home (EN)',
           navZh: '中文首页',
           navAudit: 'Skill Audit',
+          navBoard: 'Leaderboard',
           eyebrow: '100% CLIENT-SIDE · ZERO UPLOAD · 8 STATIC SECURITY RULES',
           heroTitle: 'Browser <span class="amber">SkillGate</span> Security Auditor',
           heroLead: 'Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.',
@@ -909,6 +912,7 @@
           navEn: 'English',
           navZh: '中文首页',
           navAudit: 'Skill 审计台',
+          navBoard: '安全体检榜',
           eyebrow: '100% 浏览器本地运行 · 零上传 · 8 大高危静态安全规则',
           heroTitle: '零上传浏览器 <span class="amber">SkillGate</span> 安全审计台',
           heroLead: '直接粘贴任意 SKILL.md、plugin.json、.claude-plugin 清单或 MCP Server 源码，在浏览器内存中实时跑与 <code>mcptape audit-skill</code> 完全一致的 8 大规则引擎，不发送任何数据到云端。',

@@ -10,6 +10,8 @@ import {
   parseSkillAuditSeverity,
   runAuditSkillCommand,
 } from './commands/audit-skill.js';
+import { parseBadgeStyle, runBadgeCommand } from './commands/badge.js';
+import { runGuardCommand } from './commands/guard.js';
 import { parseSkillEvalFormat, runEvalSkillCommand } from './commands/eval-skill.js';
 import { runWrapCommand } from './commands/wrap.js';
 import { startHttpProxyServer } from './commands/proxy.js';
@@ -33,6 +35,8 @@ ${ansi.bold('USAGE')}
   mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
 
 ${ansi.bold('COMMANDS')}
+  ${ansi.cyan('guard')} --policy <p.json> -- <cmd>  5-layer runtime MCP sandbox firewall (path/SSRF/secret/injection/destructive)
+  ${ansi.cyan('badge')} <dir|file> -o <badge.svg>   Run SkillGate audit & generate clean SVG score badge (e.g. A · 100/100)
   ${ansi.cyan('record')} -o <tape> -- <cmd>   Record a stdio server (alias of wrap)
   ${ansi.cyan('export')} <tape> --format otlp -o <trace.json>   Export OTLP/JSON spans locally
   ${ansi.cyan('diff-prefix')} <left> <right>  Locate the first ordered tool or template difference [--json]
@@ -58,6 +62,8 @@ ${ansi.bold('REDACTION')}
                                 Defaults to .mcptape.redact.json in the current directory when present.
 
 ${ansi.bold('QUICK START')}
+  $ mcptape guard --policy examples/guard-policy.json --workspace . --record guard.jsonl --report guard-summary.json -- node examples/demo-mcp-server.mjs
+  $ mcptape badge ./skills/mcptape --out skillgate-badge.svg
   $ mcptape audit-skill ./skills/mcptape --format text --fail-on high
   $ mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
   $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif --html report.html
@@ -81,6 +87,11 @@ interface ParsedCliArgs {
 
 const VALUE_FLAGS = new Set([
   '--redact-config',
+  '--workspace',
+  '--record',
+  '--report',
+  '--label',
+  '--style',
   '--format',
   '--fail-on',
   '--fail-under',
@@ -259,6 +270,46 @@ async function main(): Promise<void> {
       throw new Error('Cannot use --no-redact with a redaction profile.');
     }
     switch (cmd) {
+      case 'guard': {
+        const command = parsed.passthrough[0] ?? parsed.positionals[0];
+        const cmdArgs =
+          parsed.passthrough.length > 0
+            ? parsed.passthrough.slice(1)
+            : parsed.positionals.slice(1);
+        if (!command) {
+          process.stderr.write(
+            ansi.red(
+              'Usage: mcptape guard --policy <policy.json> [--workspace <dir>] [--record <audit.jsonl>] [--report <summary.json>] -- <command> [args...]\n'
+            )
+          );
+          process.exit(2);
+        }
+        const code = await runGuardCommand({
+          command,
+          args: cmdArgs,
+          policyPath: getFlag(parsed, '--policy', '--config', '-c'),
+          workspace: getFlag(parsed, '--workspace'),
+          recordPath: getFlag(parsed, '--record', '--out', '-o'),
+          reportPath: getFlag(parsed, '--report'),
+          quiet: hasBool(parsed, '--quiet', '-q'),
+        });
+        process.exit(code);
+      }
+
+      case 'badge': {
+        const target = parsed.positionals[0] ?? '.';
+        const code = runBadgeCommand({
+          target,
+          outPath: getFlag(parsed, '--out', '-o'),
+          label: getFlag(parsed, '--label'),
+          style: parseBadgeStyle(getFlag(parsed, '--style')),
+          failOn: parseSkillAuditSeverity(getFlag(parsed, '--fail-on')),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exitCode = code;
+        return;
+      }
+
       case 'export': {
         const tape = parsed.positionals[0];
         const out = getFlag(parsed, '--out', '-o');
