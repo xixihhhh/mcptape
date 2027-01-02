@@ -1,5 +1,5 @@
-name: 'mcptape — Runtime Guard, SkillGate Security Audit, MCP Token Tax & CI Contract Gate'
-description: 'Audit Agent Skills & MCP plugins offline with 8 static security rules (SARIF 2.1.0), check MCP configs, compare recorded contracts, or verify trusted servers.'
+name: 'mcptape — Runtime Guard, SkillGate 12-Rule Auditor, PR Comments & CI Contract Gate'
+description: 'Audit Agent Skills & MCP plugins offline with 12 static security rules (SARIF 2.1.0 + GitHub PR Review Comment), check MCP configs, compare recorded contracts, or verify trusted servers.'
 author: 'xixihhhh'
 
 branding:
@@ -23,6 +23,14 @@ inputs:
     description: 'Minimum severity threshold for audit-skill mode: critical, high, medium, or low'
     required: false
     default: 'high'
+  baseline-file:
+    description: 'Optional workspace-relative lockfile JSON path for audit-skill Rug-Pull baseline drift detection'
+    required: false
+    default: ''
+  pr-comment-file:
+    description: 'Output path for GitHub PR Review Comment Markdown file (when requested)'
+    required: false
+    default: ''
   demo:
     description: 'Legacy input. For a static demo pass examples/demo-mcp.json as config.'
     required: false
@@ -80,6 +88,9 @@ outputs:
   sarif-file:
     description: 'Path to generated SARIF 2.1.0 file (when requested)'
     value: ${{ steps.run-mcptape.outputs.sarif-file }}
+  pr-comment-file:
+    description: 'Path to generated GitHub PR Review Comment Markdown file (when requested)'
+    value: ${{ steps.run-mcptape.outputs.pr-comment-file }}
   svg-file:
     description: 'Path to generated SVG audit card (when requested)'
     value: ${{ steps.run-mcptape.outputs.svg-file }}
@@ -118,6 +129,8 @@ runs:
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_SKILL_DIR: ${{ inputs.skill-dir }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_BASELINE_FILE: ${{ inputs.baseline-file }}
+        INPUT_PR_COMMENT_FILE: ${{ inputs.pr-comment-file }}
         INPUT_DEMO: ${{ inputs.demo }}
         INPUT_OFFLINE: ${{ inputs.offline }}
         INPUT_STRICT: ${{ inputs.strict }}

@@ -12,6 +12,8 @@ import {
 } from './commands/audit-skill.js';
 import { parseBadgeStyle, runBadgeCommand } from './commands/badge.js';
 import { runGuardCommand } from './commands/guard.js';
+import { runGuardInitCommand } from './commands/guard-init.js';
+import { runPrCommentCommand } from './commands/pr-comment.js';
 import { parseSkillEvalFormat, runEvalSkillCommand } from './commands/eval-skill.js';
 import { runWrapCommand } from './commands/wrap.js';
 import { startHttpProxyServer } from './commands/proxy.js';
@@ -35,13 +37,15 @@ ${ansi.bold('USAGE')}
   mcptape <command> [options] [-- <mcp-server-cmd> [args...]]
 
 ${ansi.bold('COMMANDS')}
-  ${ansi.cyan('guard')} --policy <p.json> -- <cmd>  5-layer runtime MCP sandbox firewall (path/SSRF/secret/injection/destructive)
+  ${ansi.cyan('guard')} --policy <p.json> -- <cmd>  Runtime MCP sandbox firewall (path/SSRF/secret/injection/poisoning/rug-pull/obfuscation/annotations)
+  ${ansi.cyan('guard-init')} --preset <name>        Generate ready-to-use guard policy JSON (5 presets: strict-readonly, workspace-coder, media-pipeline, network-allowlist, zero-trust-untrusted)
+  ${ansi.cyan('pr-comment')} --input <report.json>  Render concise GitHub PR review comment Markdown from audit-skill / guard / audit JSON
   ${ansi.cyan('badge')} <dir|file> -o <badge.svg>   Run SkillGate audit & generate clean SVG score badge (e.g. A · 100/100)
   ${ansi.cyan('record')} -o <tape> -- <cmd>   Record a stdio server (alias of wrap)
   ${ansi.cyan('export')} <tape> --format otlp -o <trace.json>   Export OTLP/JSON spans locally
   ${ansi.cyan('diff-prefix')} <left> <right>  Locate the first ordered tool or template difference [--json]
   ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif / --html
-  ${ansi.cyan('audit-skill')} <dir|file>      Static 8-rule security audit for Agent Skills & MCP plugins (text|json|markdown|sarif)
+  ${ansi.cyan('audit-skill')} <dir|file>      Static 12-rule security audit for Agent Skills & MCP plugins (text|json|markdown|sarif, --baseline)
   ${ansi.cyan('eval-skill')} <suite.json>     Deterministic trigger precision/recall & golden tape tool-sequence gate (--fail-under)
   ${ansi.cyan('doctor')}                      Scan Claude Code / Cursor / Codex / Windsurf configs for unwrapped & unpinned risks
   ${ansi.cyan('apply')} [--dry-run|--write]   Auto-patch MCP JSON configs with diff preview, timestamped .bak & --restore <bak>
@@ -62,9 +66,11 @@ ${ansi.bold('REDACTION')}
                                 Defaults to .mcptape.redact.json in the current directory when present.
 
 ${ansi.bold('QUICK START')}
-  $ mcptape guard --policy examples/guard-policy.json --workspace . --record guard.jsonl --report guard-summary.json -- node examples/demo-mcp-server.mjs
+  $ mcptape guard-init --preset workspace-coder --out guard-policy.json
+  $ mcptape guard --policy guard-policy.json --workspace . --record guard.jsonl --report guard-summary.json -- node examples/demo-mcp-server.mjs
   $ mcptape badge ./skills/mcptape --out skillgate-badge.svg
   $ mcptape audit-skill ./skills/mcptape --format text --fail-on high
+  $ mcptape pr-comment --input audit.json --out pr-comment.md
   $ mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
   $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif --html report.html
   $ mcptape doctor && mcptape apply --dry-run
@@ -90,6 +96,14 @@ const VALUE_FLAGS = new Set([
   '--workspace',
   '--record',
   '--report',
+  '--preset',
+  '--input',
+  '-i',
+  '--title',
+  '--max-findings',
+  '--baseline',
+  '--pr-comment',
+  '--sarif-path',
   '--label',
   '--style',
   '--format',
@@ -296,6 +310,37 @@ async function main(): Promise<void> {
         process.exit(code);
       }
 
+      case 'guard-init': {
+        const code = runGuardInitCommand({
+          preset: getFlag(parsed, '--preset') ?? parsed.positionals[0],
+          outPath: getFlag(parsed, '--out', '-o'),
+          workspace: getFlag(parsed, '--workspace'),
+          force: hasBool(parsed, '--force', '-f'),
+          list: hasBool(parsed, '--list'),
+          json: hasBool(parsed, '--json'),
+        });
+        process.exitCode = code;
+        return;
+      }
+
+      case 'pr-comment': {
+        const inputPath = getFlag(parsed, '--input', '-i') ?? parsed.positionals[0];
+        if (!inputPath) {
+          throw new Error(
+            'Usage: mcptape pr-comment --input <audit-or-guard-report.json> [--out <comment.md>] [--title <heading>] [--sarif-path <file>] [--max-findings <N>]'
+          );
+        }
+        const code = runPrCommentCommand({
+          inputPath,
+          outPath: getFlag(parsed, '--out', '-o'),
+          title: getFlag(parsed, '--title'),
+          sarifPath: getFlag(parsed, '--sarif-path', '--sarif'),
+          maxFindings: parseIntFlag(parsed, '--max-findings'),
+        });
+        process.exitCode = code;
+        return;
+      }
+
       case 'badge': {
         const target = parsed.positionals[0] ?? '.';
         const code = runBadgeCommand({
@@ -374,6 +419,8 @@ async function main(): Promise<void> {
           failOn,
           outPath: getFlag(parsed, '--out', '-o'),
           sarifPath: getFlag(parsed, '--sarif'),
+          baselinePath: getFlag(parsed, '--baseline'),
+          prCommentPath: getFlag(parsed, '--pr-comment'),
         });
         process.exitCode = code;
         return;

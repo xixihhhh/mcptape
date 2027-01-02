@@ -130,11 +130,20 @@ function run() {
       'fail-on must be critical, high, medium, or low.');
     const targetSnapshot = snapshotSkillTarget(env.INPUT_SKILL_DIR || '.');
     args.push(targetSnapshot, '--fail-on', failOn);
+    if (env.INPUT_BASELINE_FILE) {
+      args.push('--baseline', snapshot(env.INPUT_BASELINE_FILE, 'baseline', /\.json$/));
+    }
     if (env.INPUT_SARIF_FILE) {
       const target = fileInWorkspace(env.INPUT_SARIF_FILE, /\.sarif$/, true);
       const tmp = path.join(scratch, 'skill-audit.sarif');
       reports.push({ type: 'sarif', input: env.INPUT_SARIF_FILE, target, tmp });
       args.push('--sarif', tmp);
+    }
+    if (env.INPUT_PR_COMMENT_FILE) {
+      const target = fileInWorkspace(env.INPUT_PR_COMMENT_FILE, /\.md$/, true);
+      const tmp = path.join(scratch, 'pr-comment.md');
+      reports.push({ type: 'pr-comment', input: env.INPUT_PR_COMMENT_FILE, target, tmp });
+      args.push('--pr-comment', tmp);
     }
   } else if (mode === 'audit') {
     requireValid(env.INPUT_CONFIG && !env.INPUT_COMMAND, 'Audit requires config and does not accept command.');
@@ -149,6 +158,11 @@ function run() {
       const tmp = path.join(scratch, 'report.' + type);
       reports.push({ type, input, target, tmp });
       args.push('--' + type, tmp);
+    }
+    if (env.INPUT_PR_COMMENT_FILE) {
+      const target = fileInWorkspace(env.INPUT_PR_COMMENT_FILE, /\.md$/, true);
+      const tmp = path.join(scratch, 'pr-comment.md');
+      reports.push({ type: 'pr-comment', input: env.INPUT_PR_COMMENT_FILE, target, tmp, deferred: true });
     }
   } else {
     if (mode === 'diff') args.push('--lock', snapshot(env.INPUT_LOCK_FILE, 'lock', /\.json$/));
@@ -200,7 +214,18 @@ function run() {
     requireValid(['A', 'B', 'C', 'D', 'F'].includes(t.riskGrade), 'Invalid risk grade.');
     const tokens = live ? count(t.staticTokens) : 'unmeasured';
     const findings = count(t.totalFindings);
-    for (const { type, input, target, tmp } of reports) {
+    for (const { type, input, target, tmp, deferred } of reports) {
+      if (deferred && type === 'pr-comment') {
+        const auditJsonPath = path.join(scratch, 'audit-report.json');
+        fs.writeFileSync(auditJsonPath, result.stdout, 'utf8');
+        const prArgs = ['pr-comment', '--input', auditJsonPath, '--out', tmp];
+        if (env.INPUT_SARIF_FILE) prArgs.push('--sarif-path', env.INPUT_SARIF_FILE);
+        const prRes = spawnSync(process.execPath, [...flags, path.join(action, 'action/cli.mjs'), ...prArgs], {
+          cwd: workspace, timeout: 60000, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8',
+          env: { PATH: env.PATH, SystemRoot: env.SystemRoot, PATHEXT: env.PATHEXT, HOME: scratch, USERPROFILE: scratch },
+        });
+        requireValid(prRes.status === 0 && fs.existsSync(tmp), 'Failed to render PR review comment.');
+      }
       fs.copyFileSync(tmp, target, fs.constants.COPYFILE_EXCL);
       output(type + '-file', input);
     }

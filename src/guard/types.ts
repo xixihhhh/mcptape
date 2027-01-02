@@ -8,7 +8,11 @@ export type GuardLayer =
   | 'network_ssrf'
   | 'response_secret'
   | 'response_injection'
-  | 'tool_circuit_breaker';
+  | 'tool_circuit_breaker'
+  | 'tool_poisoning'
+  | 'rug_pull'
+  | 'obfuscated_payload'
+  | 'annotations_mismatch';
 
 export type GuardPromptInjectionAction = 'block' | 'warn' | 'allow';
 
@@ -26,12 +30,30 @@ export interface GuardPathPolicy {
 
 export interface GuardNetworkPolicy {
   enabled?: boolean;
+  /** Block every outbound network URL unconditionally (zero-trust / offline-only mode). */
+  blockAllOutbound?: boolean;
   /** Explicit allowlist of permitted outbound domains (e.g. "api.github.com", "*.example.org"). Empty/omitted allows public domains while still blocking SSRF IPs. */
   allowedDomains?: string[];
   /** Block all private, loopback, link-local, metadata, NAT64, 6to4, ULA & IPv4-mapped IPv6 targets (default: true). */
   blockPrivateIps?: boolean;
   /** Block non-HTTP(S) URL schemes like file://, gopher://, dict://, ftp:// (default: true). */
   blockNonHttp?: boolean;
+}
+
+export interface GuardIntegrityPolicy {
+  enabled?: boolean;
+  /** Inspect upstream tools/list descriptions & inputSchema for MCP Tool Poisoning (default: true). */
+  blockToolPoisoning?: boolean;
+  /** Lock SHA-256 fingerprints of every tool on the first tools/list response (default: true). */
+  lockSchemaOnFirstList?: boolean;
+  /** Block mid-session Rug-Pull mutations on subsequent tools/list responses (default: true). */
+  blockRugPull?: boolean;
+  /** Block unsolicited mid-session notifications/tools/list_changed frames after schema lock (default: true). */
+  blockListChangedNotification?: boolean;
+  /** Block obfuscated base64/hex decode-and-execute payloads in tools/call arguments (default: true). */
+  blockObfuscatedPayload?: boolean;
+  /** Enforce runtime consistency against tool annotations (readOnlyHint / openWorldHint) (default: true). */
+  checkAnnotationsMismatch?: boolean;
 }
 
 export interface GuardResponsePolicy {
@@ -60,14 +82,19 @@ export interface GuardToolPolicy {
 }
 
 export interface GuardPolicy {
+  $comment?: string;
+  preset?: string;
+  description?: string;
+  _notes?: Record<string, string>;
   version?: number;
   workspace?: string;
-  /** Strict security posture (default: true). Enables automatic destructiveHint circuit breaking. */
+  /** Strict security posture (default: true). Enables automatic destructiveHint circuit breaking & full integrity checks. */
   strictMode?: boolean;
   pathPolicy?: GuardPathPolicy;
   networkPolicy?: GuardNetworkPolicy;
   responsePolicy?: GuardResponsePolicy;
   toolPolicy?: GuardToolPolicy;
+  integrityPolicy?: GuardIntegrityPolicy;
 }
 
 export interface GuardBlockResult {
@@ -149,8 +176,13 @@ export interface GuardSummaryReport {
     name: string;
     destructiveHint: boolean;
     readOnlyHint: boolean;
+    openWorldHint?: boolean;
+    sha256?: string;
   }>;
   destructiveTools: string[];
+  lockedToolCount?: number;
+  poisonedTools?: string[];
+  rugPullDetected?: boolean;
   events: GuardAuditEvent[];
 }
 
@@ -164,4 +196,16 @@ export interface GuardToolAnnotationSnapshot {
   definition: McpToolDefinition;
   destructiveHint: boolean;
   readOnlyHint: boolean;
+  openWorldHint?: boolean;
+  sha256: string;
+  descriptionHash: string;
+  schemaHash: string;
+  annotationsHash: string;
+}
+
+export interface GuardNotificationDecision {
+  allowed: boolean;
+  layer?: GuardLayer;
+  rule?: string;
+  reason?: string;
 }

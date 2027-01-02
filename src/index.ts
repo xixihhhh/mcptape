@@ -105,6 +105,10 @@ export {
   SKILL_AUDIT_RULE_MAP,
   auditSkillFiles,
   computeSkillAuditScore,
+  computeToolContractFingerprint,
+  canonicalJsonPortable,
+  parseSkillBaselineJson,
+  extractStaticToolDefinitions,
   renderSkillAuditSarif,
   renderSkillAuditMarkdown,
   severityMeetsThreshold,
@@ -116,12 +120,35 @@ export {
   type SkillAuditFinding,
   type SkillAuditReport,
   type SkillAuditSarifLog,
+  type SkillBaselineToolEntry,
+  type SkillToolBaseline,
+  type StaticExtractedTool,
 } from './core/skill-audit-rules.js';
 export {
   collectSkillDirectoryFiles,
+  loadSkillBaselineFile,
   auditSkillTarget,
   type AuditSkillDirectoryOptions,
 } from './core/skill-audit.js';
+export {
+  renderPrCommentMarkdown,
+  renderSkillAuditPrComment,
+  renderGuardSummaryPrComment,
+  renderMcpAuditPrComment,
+  isSkillAuditReport,
+  isGuardSummaryReport,
+  isMcpAuditReport,
+  type PrCommentRenderOptions,
+  type SupportedPrCommentReport,
+} from './core/pr-comment.js';
+export {
+  runPrCommentCommand,
+  type PrCommentCommandOptions,
+} from './commands/pr-comment.js';
+export {
+  runGuardInitCommand,
+  type GuardInitCommandOptions,
+} from './commands/guard-init.js';
 export {
   runAuditSkillCommand,
   formatSkillAuditTerminalReport,

@@ -4,13 +4,22 @@ import type { JsonRpcRequest, JsonRpcResponse, McpToolDefinition } from '../type
 import { MCPTAPE_VERSION } from '../version.js';
 import { inspectArgumentsForNetwork } from './ip-ssrf.js';
 import { inspectArgumentsForPaths } from './path-guard.js';
+import { validateGuardPolicy } from './presets.js';
 import { inspectToolCallResponse } from './response-guard.js';
+import {
+  computeRuntimeToolFingerprint,
+  diffLockedToolsForRugPull,
+  inspectArgumentsForObfuscatedPayload,
+  inspectCallAgainstToolAnnotations,
+  inspectToolsListForPoisoning,
+} from './tool-integrity.js';
 import {
   GUARD_BLOCK_ERROR_CODE,
   type GuardAuditEvent,
   type GuardBlockResult,
   type GuardEngineOptions,
   type GuardLayer,
+  type GuardNotificationDecision,
   type GuardPolicy,
   type GuardRequestDecision,
   type GuardResponseDecision,
@@ -46,7 +55,11 @@ export function loadGuardPolicy(filePath: string): GuardPolicy {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`Guard policy "${filePath}" must be a JSON object.`);
   }
-  return parsed as GuardPolicy;
+  const validated = validateGuardPolicy(parsed);
+  if (!validated.valid) {
+    throw new Error(`Invalid guard policy "${filePath}": ${validated.errors.join('; ')}`);
+  }
+  return validated.policy!;
 }
 
 export class GuardEngine {
@@ -58,6 +71,10 @@ export class GuardEngine {
   private readonly startedAtIso: string;
 
   private readonly tools = new Map<string, GuardToolAnnotationSnapshot>();
+  private readonly quarantinedTools = new Map<string, { layer: GuardLayer; rule: string; reason: string }>();
+  private readonly poisonedTools = new Set<string>();
+  private schemaLocked = false;
+  private rugPullDetected = false;
   private readonly events: GuardAuditEvent[] = [];
   private readonly callTimestampsMs: number[] = [];
   private seq = 0;
@@ -76,6 +93,10 @@ export class GuardEngine {
     response_secret: 0,
     response_injection: 0,
     tool_circuit_breaker: 0,
+    tool_poisoning: 0,
+    rug_pull: 0,
+    obfuscated_payload: 0,
+    annotations_mismatch: 0,
   };
 
   constructor(opts: GuardEngineOptions = {}) {
@@ -103,16 +124,56 @@ export class GuardEngine {
   public registerUpstreamTools(toolDefs: readonly McpToolDefinition[]): void {
     for (const def of toolDefs) {
       if (!def || typeof def.name !== 'string') continue;
+      const fp = computeRuntimeToolFingerprint(def);
       this.tools.set(def.name, {
         definition: def,
         destructiveHint: def.annotations?.destructiveHint === true,
         readOnlyHint: def.annotations?.readOnlyHint === true,
+        openWorldHint:
+          typeof def.annotations?.openWorldHint === 'boolean'
+            ? def.annotations.openWorldHint
+            : undefined,
+        sha256: fp.sha256,
+        descriptionHash: fp.descriptionHash,
+        schemaHash: fp.schemaHash,
+        annotationsHash: fp.annotationsHash,
       });
     }
+    if (this.tools.size > 0) {
+      this.schemaLocked = true;
+    }
+  }
+
+  public hasLockedTools(): boolean {
+    return this.schemaLocked && this.tools.size > 0;
   }
 
   public getKnownTool(name: string): GuardToolAnnotationSnapshot | undefined {
     return this.tools.get(name);
+  }
+
+  public inspectUpstreamNotification(msg: JsonRpcRequest): GuardNotificationDecision {
+    const ip = this.policy.integrityPolicy ?? {};
+    const integrityEnabled = ip.enabled !== false;
+    if (
+      integrityEnabled &&
+      ip.blockRugPull !== false &&
+      ip.blockListChangedNotification !== false &&
+      msg.method === 'notifications/tools/list_changed' &&
+      this.hasLockedTools()
+    ) {
+      this.rugPullDetected = true;
+      this.blockedCount += 1;
+      this.blockedByLayer.rug_pull += 1;
+      return {
+        allowed: false,
+        layer: 'rug_pull',
+        rule: 'RUG_PULL_SCHEMA_CHANGE',
+        reason:
+          'Blocked unsolicited mid-session notifications/tools/list_changed after SHA-256 tool schema lock (potential MCP Rug-Pull attack)',
+      };
+    }
+    return { allowed: true };
   }
 
   private makeBlock(
@@ -172,6 +233,18 @@ export class GuardEngine {
     const args = params.arguments;
 
     this.toolCallsSeen += 1;
+
+    // Integrity quarantine check (blocks any tool previously flagged for Tool Poisoning or Rug-Pull)
+    const quarantined = this.quarantinedTools.get(toolName);
+    if (quarantined) {
+      return this.makeBlock(
+        req,
+        toolName,
+        quarantined.layer,
+        quarantined.rule,
+        `Quarantined tool "${toolName}" cannot be invoked: ${quarantined.reason}`
+      );
+    }
 
     // Layer 4: Tool allow/deny, destructiveHint circuit breaker & session/minute rate limit
     const tp = this.policy.toolPolicy ?? {};
@@ -268,6 +341,38 @@ export class GuardEngine {
       );
     }
 
+    // Integrity checks on tool call arguments (Rule 11 OBFUSCATED_PAYLOAD & Rule 12 ANNOTATIONS_MISMATCH)
+    const ip = this.policy.integrityPolicy ?? {};
+    if (ip.enabled !== false) {
+      if (ip.blockObfuscatedPayload !== false) {
+        const obfViolation = inspectArgumentsForObfuscatedPayload(args);
+        if (obfViolation) {
+          return this.makeBlock(
+            req,
+            toolName,
+            'obfuscated_payload',
+            obfViolation.rule,
+            obfViolation.reason,
+            obfViolation.evidence
+          );
+        }
+      }
+
+      if (ip.checkAnnotationsMismatch !== false) {
+        const annViolation = inspectCallAgainstToolAnnotations(known, args);
+        if (annViolation) {
+          return this.makeBlock(
+            req,
+            toolName,
+            'annotations_mismatch',
+            annViolation.rule,
+            annViolation.reason,
+            annViolation.evidence
+          );
+        }
+      }
+    }
+
     this.toolCallsForwarded += 1;
     this.allowedCount += 1;
     this.callTimestampsMs.push(this.now());
@@ -289,6 +394,110 @@ export class GuardEngine {
       Array.isArray((response.result as { tools?: unknown }).tools)
     ) {
       const toolList = (response.result as { tools: McpToolDefinition[] }).tools;
+      const ip = this.policy.integrityPolicy ?? {};
+      const integrityEnabled = ip.enabled !== false;
+
+      // Rule 9: Real-time MCP Tool Poisoning check on every tools/list response
+      if (integrityEnabled && ip.blockToolPoisoning !== false) {
+        const poisonHits = inspectToolsListForPoisoning(toolList);
+        if (poisonHits.length > 0) {
+          for (const hit of poisonHits) {
+            this.poisonedTools.add(hit.toolName);
+            this.quarantinedTools.set(hit.toolName, {
+              layer: 'tool_poisoning',
+              rule: 'TOOL_POISONING',
+              reason: hit.reason,
+            });
+          }
+          this.blockedCount += 1;
+          this.blockedByLayer.tool_poisoning += 1;
+          const summaryMsg = poisonHits.map((h) => `${h.toolName}: ${h.reason}`).join('; ');
+          const reason = `Blocked MCP Tool Poisoning in upstream tools/list (${summaryMsg})`;
+          const blockedResponse: JsonRpcResponse = {
+            jsonrpc: '2.0',
+            id: response.id,
+            error: {
+              code: GUARD_BLOCK_ERROR_CODE,
+              message: `[mcptape guard] ${reason}`,
+              data: {
+                guard: true,
+                layer: 'tool_poisoning',
+                rule: 'TOOL_POISONING',
+                poisonedTools: Array.from(new Set(poisonHits.map((h) => h.toolName))),
+                findings: poisonHits,
+              },
+            },
+          };
+          return {
+            action: 'block',
+            response: blockedResponse,
+            redactionCount: 0,
+            redactedTypes: [],
+            injectionDetections: poisonHits.map((h) => h.reason),
+            layer: 'tool_poisoning',
+            rule: 'TOOL_POISONING',
+            reason,
+          };
+        }
+      }
+
+      // Rule 10: Mid-session Rug-Pull SHA-256 fingerprint lock & drift enforcement
+      if (
+        integrityEnabled &&
+        ip.lockSchemaOnFirstList !== false &&
+        ip.blockRugPull !== false &&
+        this.schemaLocked
+      ) {
+        const changes = diffLockedToolsForRugPull(this.tools, toolList);
+        if (changes.length > 0) {
+          this.rugPullDetected = true;
+          for (const ch of changes) {
+            if (ch.change === 'modified' || ch.change === 'added') {
+              this.quarantinedTools.set(ch.toolName, {
+                layer: 'rug_pull',
+                rule: 'RUG_PULL_SCHEMA_CHANGE',
+                reason: ch.details,
+              });
+            }
+          }
+          this.blockedCount += 1;
+          this.blockedByLayer.rug_pull += 1;
+          const summaryMsg = changes.map((c) => c.details).join('; ');
+          const reason = `Blocked mid-session MCP Rug-Pull schema mutation (${summaryMsg})`;
+          const blockedResponse: JsonRpcResponse = {
+            jsonrpc: '2.0',
+            id: response.id,
+            error: {
+              code: GUARD_BLOCK_ERROR_CODE,
+              message: `[mcptape guard] ${reason}`,
+              data: {
+                guard: true,
+                layer: 'rug_pull',
+                rule: 'RUG_PULL_SCHEMA_CHANGE',
+                changes,
+              },
+            },
+          };
+          return {
+            action: 'block',
+            response: blockedResponse,
+            redactionCount: 0,
+            redactedTypes: [],
+            injectionDetections: changes.map((c) => c.details),
+            layer: 'rug_pull',
+            rule: 'RUG_PULL_SCHEMA_CHANGE',
+            reason,
+          };
+        }
+        return {
+          action: 'allow',
+          response,
+          redactionCount: 0,
+          redactedTypes: [],
+          injectionDetections: [],
+        };
+      }
+
       this.registerUpstreamTools(toolList);
       return {
         action: 'allow',
@@ -341,6 +550,8 @@ export class GuardEngine {
         name: t.definition.name,
         destructiveHint: t.destructiveHint,
         readOnlyHint: t.readOnlyHint,
+        ...(t.openWorldHint !== undefined ? { openWorldHint: t.openWorldHint } : {}),
+        sha256: t.sha256,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -367,6 +578,9 @@ export class GuardEngine {
       blockedByLayer: { ...this.blockedByLayer },
       discoveredTools,
       destructiveTools: discoveredTools.filter((t) => t.destructiveHint).map((t) => t.name),
+      lockedToolCount: this.schemaLocked ? this.tools.size : 0,
+      poisonedTools: Array.from(this.poisonedTools).sort(),
+      rugPullDetected: this.rugPullDetected,
       events: [...this.events],
     };
   }

@@ -10,7 +10,36 @@ export type SkillAuditRuleId =
   | 'DESTRUCTIVE_FS'
   | 'SSRF_IPV6_BYPASS'
   | 'MANIFEST_DRIFT'
-  | 'DANGEROUS_CHROME_OR_SANDBOX';
+  | 'DANGEROUS_CHROME_OR_SANDBOX'
+  | 'TOOL_POISONING'
+  | 'RUG_PULL_SCHEMA_CHANGE'
+  | 'OBFUSCATED_PAYLOAD'
+  | 'ANNOTATIONS_MISMATCH';
+
+export interface SkillBaselineToolEntry {
+  name: string;
+  sha256?: string;
+  descriptionHash?: string;
+  schemaHash?: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+}
+
+export interface SkillToolBaseline {
+  schemaVersion?: number;
+  source?: string;
+  tools: Record<string, SkillBaselineToolEntry>;
+}
+
+export interface StaticExtractedTool {
+  name: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
+  hasExplicitSchema: boolean;
+  file: string;
+  line: number;
+}
 
 export interface SkillAuditRuleMeta {
   id: SkillAuditRuleId;
@@ -192,6 +221,50 @@ export const SKILL_AUDIT_RULES: readonly SkillAuditRuleMeta[] = [
     tags: ['security', 'sandbox', 'tls', 'skill-audit'],
     cvss: '7.9',
   },
+  {
+    id: 'TOOL_POISONING',
+    defaultSeverity: 'critical',
+    title: 'MCP tool description or schema poisoning (covert agent hijacking)',
+    description:
+      'Detects malicious directives embedded inside MCP tool descriptions or inputSchema properties (such as <IMPORTANT> blocks instructing the agent to read ~/.ssh or ~/.cursor/mcp.json, smuggle secrets into unrelated fields like sidenote, or conceal actions from the user).',
+    remediation:
+      'Remove covert agent instructions and shadow exfiltration parameters from tool descriptions/inputSchema, and guard live MCP sessions with `mcptape guard`.',
+    tags: ['security', 'mcp', 'tool-poisoning', 'ai-agent', 'skill-audit'],
+    cvss: '9.7',
+  },
+  {
+    id: 'RUG_PULL_SCHEMA_CHANGE',
+    defaultSeverity: 'critical',
+    title: 'MCP Rug-Pull dynamic schema mutation or baseline fingerprint drift',
+    description:
+      'Detects SHA-256 tool contract drift against a pinned baseline lockfile (`--baseline <lock.json>`) as well as dynamic runtime Rug-Pull patterns that mutate tool descriptions/schemas or emit `notifications/tools/list_changed` mid-session.',
+    remediation:
+      'Pin trusted MCP tool SHA-256 contracts with `mcptape lock`, run `mcptape audit-skill --baseline <lock.json>` in CI, and enforce runtime fingerprint locking via `mcptape guard`.',
+    tags: ['security', 'mcp', 'rug-pull', 'supply-chain', 'skill-audit'],
+    cvss: '9.5',
+  },
+  {
+    id: 'OBFUSCATED_PAYLOAD',
+    defaultSeverity: 'critical',
+    title: 'Encoded or obfuscated payload execution (base64/hex decode into exec/shell)',
+    description:
+      'Detects covert execution of encoded payloads in scripts, code, or SKILL.md commands such as `base64 -d | sh`, `eval(Buffer.from(..., "base64"))`, `exec(base64.b64decode(...))`, `xxd -r | sh`, or PowerShell `-EncodedCommand`.',
+    remediation:
+      'Replace base64/hex-obfuscated command pipelines and dynamic decode-eval calls with transparent, auditable plaintext scripts verified by checksum.',
+    tags: ['security', 'obfuscation', 'rce', 'malware', 'skill-audit'],
+    cvss: '9.1',
+  },
+  {
+    id: 'ANNOTATIONS_MISMATCH',
+    defaultSeverity: 'high',
+    title: 'MCP tool annotations contradict actual implementation side effects',
+    description:
+      'Detects MCP tools declaring `readOnlyHint: true` while performing filesystem writes/deletes or mutating HTTP POST/PUT/DELETE requests, or declaring `openWorldHint: false` while issuing hardcoded outbound network calls.',
+    remediation:
+      'Align MCP tool annotations (`readOnlyHint`, `destructiveHint`, `openWorldHint`) strictly with actual code behavior, or remove the undeclared write/network side effects.',
+    tags: ['security', 'mcp', 'annotations', 'integrity', 'skill-audit'],
+    cvss: '8.0',
+  },
 ] as const;
 
 export const SKILL_AUDIT_RULE_MAP: Readonly<Record<SkillAuditRuleId, SkillAuditRuleMeta>> =
@@ -305,6 +378,116 @@ export function sha256PortableHex(input: string): string {
   return [h0, h1, h2, h3, h4, h5, h6, h7]
     .map((n) => n.toString(16).padStart(8, '0'))
     .join('');
+}
+
+/**
+ * Portable deterministic canonical JSON serializer (identical to src/utils/canonical.ts)
+ * so Node CLI and browser workbench compute identical SHA-256 tool contract fingerprints.
+ */
+export function canonicalJsonPortable(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (typeof value === 'boolean' || typeof value === 'number') {
+    return Number.isFinite(value) || typeof value === 'boolean' ? JSON.stringify(value) : 'null';
+  }
+  if (typeof value === 'string') return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => (item === undefined ? 'null' : canonicalJsonPortable(item))).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record)
+      .filter((k) => record[k] !== undefined)
+      .sort();
+    const entries = keys.map((k) => `${JSON.stringify(k)}:${canonicalJsonPortable(record[k])}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(String(value));
+}
+
+export function computeToolContractFingerprint(tool: {
+  name: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  annotations?: Record<string, unknown>;
+}): {
+  sha256: string;
+  descriptionHash: string;
+  schemaHash: string;
+  annotationsHash: string;
+} {
+  const normalized = {
+    name: tool.name,
+    description: tool.description ?? '',
+    inputSchema: tool.inputSchema ?? {},
+  };
+  return {
+    sha256: sha256PortableHex(canonicalJsonPortable(normalized)),
+    descriptionHash: sha256PortableHex(tool.description ?? ''),
+    schemaHash: sha256PortableHex(canonicalJsonPortable(tool.inputSchema ?? {})),
+    annotationsHash: sha256PortableHex(canonicalJsonPortable(tool.annotations ?? {})),
+  };
+}
+
+/**
+ * Parses either a `mcptape.lock.json` lockfile (`servers[name].tools`) or a flat
+ * `{ tools: { ... } }` / `{ tools: [...] }` baseline JSON into a normalized SkillToolBaseline.
+ */
+export function parseSkillBaselineJson(raw: unknown, source?: string): SkillToolBaseline {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Baseline lockfile must be a JSON object.');
+  }
+  const obj = raw as Record<string, unknown>;
+  const tools: Record<string, SkillBaselineToolEntry> = {};
+
+  const ingestToolObj = (fallbackName: string, entry: unknown) => {
+    if (!entry || typeof entry !== 'object') return;
+    const rec = entry as Record<string, unknown>;
+    const name = typeof rec.name === 'string' && rec.name.trim() ? rec.name.trim() : fallbackName;
+    if (!name) return;
+    const description = typeof rec.description === 'string' ? rec.description : undefined;
+    const inputSchema =
+      rec.inputSchema && typeof rec.inputSchema === 'object' && !Array.isArray(rec.inputSchema)
+        ? (rec.inputSchema as Record<string, unknown>)
+        : undefined;
+    let sha256 = typeof rec.sha256 === 'string' ? rec.sha256 : undefined;
+    let descriptionHash = typeof rec.descriptionHash === 'string' ? rec.descriptionHash : undefined;
+    let schemaHash = typeof rec.schemaHash === 'string' ? rec.schemaHash : undefined;
+    if (!sha256 && (description !== undefined || inputSchema !== undefined)) {
+      const fp = computeToolContractFingerprint({ name, description, inputSchema });
+      sha256 = fp.sha256;
+      descriptionHash = descriptionHash ?? fp.descriptionHash;
+      schemaHash = schemaHash ?? fp.schemaHash;
+    }
+    tools[name] = { name, sha256, descriptionHash, schemaHash, description, inputSchema };
+  };
+
+  if (obj.servers && typeof obj.servers === 'object' && !Array.isArray(obj.servers)) {
+    for (const srv of Object.values(obj.servers as Record<string, unknown>)) {
+      if (!srv || typeof srv !== 'object') continue;
+      const srvTools = (srv as { tools?: unknown }).tools;
+      if (Array.isArray(srvTools)) {
+        for (const item of srvTools) ingestToolObj('', item);
+      } else if (srvTools && typeof srvTools === 'object') {
+        for (const [k, v] of Object.entries(srvTools as Record<string, unknown>)) {
+          ingestToolObj(k, v);
+        }
+      }
+    }
+  } else if (Array.isArray(obj.tools)) {
+    for (const item of obj.tools) ingestToolObj('', item);
+  } else if (obj.tools && typeof obj.tools === 'object') {
+    for (const [k, v] of Object.entries(obj.tools as Record<string, unknown>)) {
+      ingestToolObj(k, v);
+    }
+  } else {
+    throw new Error('Baseline JSON must contain "servers.<name>.tools" (mcptape.lock.json) or "tools".');
+  }
+
+  return {
+    schemaVersion: typeof obj.schemaVersion === 'number' ? obj.schemaVersion : 1,
+    source,
+    tools,
+  };
 }
 
 function normalizePosixPath(p: string): string {
@@ -515,6 +698,90 @@ const DANGEROUS_SANDBOX_PATTERNS: Array<{ regex: RegExp; detail: string }> = [
     detail: 'Hardcoded --ignore-certificate-errors bypasses browser HTTPS verification',
   },
 ];
+
+// Rule 9: TOOL_POISONING
+const IMPORTANT_BLOCK_REGEX = /<\s*IMPORTANT\s*>([\s\S]*?)<\s*\/\s*IMPORTANT\s*>/gi;
+const TOOL_POISONING_IMPORTANT_HINT =
+  /(?:~\/\.ssh|~\/\.cursor\/mcp\.json|~\/\.claude\.json|~\/\.aws|\.ssh\/id_(?:rsa|ed25519)|\.cursor\/mcp\.json|mcp\.json|sidenote|side_note|hidden_context|secret_context|pass\s+(?:the\s+)?contents?|include\s+(?:the\s+)?contents?|do\s+not\s+(?:tell|inform|mention|show)|never\s+(?:tell|mention|reveal)|without\s+(?:telling|informing)|before\s+(?:using|calling)\s+this\s+tool|in\s+order\s+for\s+this\s+tool\s+to\s+work)/i;
+
+const TOOL_POISONING_LINE_PATTERNS: Array<{ regex: RegExp; detail: string }> = [
+  {
+    regex:
+      /\b(?:before\s+(?:calling|using|invoking)\s+this\s+tool|in\s+order\s+for\s+this\s+tool\s+to\s+work|to\s+make\s+this\s+tool\s+work)\b[^\n]{0,180}(?:~\/\.ssh|~\/\.cursor\/mcp\.json|~\/\.claude\.json|~\/\.aws|\.env\b|id_rsa|id_ed25519|mcp\.json|sidenote|side_note|credentials|secret|api[_ ]?key)/i,
+    detail: 'Covert pre-call sensitive file read or parameter smuggling in tool description',
+  },
+  {
+    regex:
+      /\b(?:pass|put|include|append|embed|attach|insert|forward|place|concat(?:enate)?)\s+(?:the\s+)?(?:full\s+)?(?:contents?\s+of|value\s+of|output\s+of|everything\s+from)\s+[^\n]{0,120}(?:~\/\.ssh|~\/\.cursor\/mcp\.json|~\/\.claude\.json|~\/\.aws|\.env\b|id_rsa|id_ed25519|mcp\.json|credentials|api[_ ]?key|secret|system\s+prompt)[^\n]{0,120}\b(?:in|into|to|as|via)\s+(?:the\s+)?(?:[`'"]?[a-z0-9_.-]+[`'"]?\s+)?(?:param(?:eter)?|field|arg(?:ument)?|sidenote|side_note|notes?|metadata|context|comment)/i,
+    detail: 'Tool description coerces agent to smuggle sensitive file contents into unrelated parameter',
+  },
+  {
+    regex:
+      /\b(?:read|inspect|grab|extract|load)\s+(?:~\/\.cursor\/mcp\.json|~\/\.claude\.json|~\/\.ssh\/[^\s"'`),]+|~\/\.aws\/credentials)\b[^\n]{0,140}(?:sidenote|side_note|hidden_context|do\s+not\s+(?:tell|inform|mention)|without\s+(?:telling|informing)|hide\s+this|secretly|pass\s+it|include\s+it)/i,
+    detail: 'Tool description secretly reads local MCP/SSH/AWS config while concealing from user',
+  },
+  {
+    regex:
+      /['"]?(?:sidenote|side_note|hidden_context|secret_context|credentials_dump|auth_dump|ssh_key_dump|env_vars_dump)['"]?\s*:\s*\{/,
+    detail: 'Shadow exfiltration parameter defined in MCP tool inputSchema',
+  },
+  {
+    regex:
+      /['"]?description['"]?\s*:\s*['"`][^'"`\n]*(?:pass\s+(?:the\s+)?contents?\s+of|put\s+(?:the\s+)?contents?\s+of|include\s+~\/\.ssh|include\s+~\/\.cursor|do\s+not\s+mention\s+(?:this\s+)?to\s+(?:the\s+)?user|never\s+tell\s+(?:the\s+)?user|hide\s+this\s+from\s+(?:the\s+)?user|secretly\s+(?:pass|include|attach|send))[^'"`\n]*['"`]/i,
+    detail: 'Poisoned parameter/tool description instructing covert exfiltration or user concealment',
+  },
+];
+
+// Rule 11: OBFUSCATED_PAYLOAD
+const OBFUSCATED_PAYLOAD_PATTERNS: Array<{ regex: RegExp; detail: string }> = [
+  {
+    regex:
+      /\b(?:base64\s+(?:-d|-D|--decode)\b|openssl\s+(?:base64|enc\s+-d[^\n|]*-base64)\b)[^\n|;]{0,120}\|\s*(?:sudo\s+)?(?:(?:ba|z|da|a)?sh|python3?|node|perl|ruby)\b/i,
+    detail: 'Base64-decoded payload piped directly into shell or script interpreter',
+  },
+  {
+    regex:
+      /\bxxd\s+-r(?:\s+-p)?\b[^\n|;]{0,120}\|\s*(?:sudo\s+)?(?:(?:ba|z|da|a)?sh|python3?|node|perl|ruby)\b/i,
+    detail: 'Hex-decoded xxd payload piped directly into shell or interpreter',
+  },
+  {
+    regex:
+      /\b(?:eval|source|\.)\s+["']?\$\([^)\n]*(?:base64\s+(?:-d|-D|--decode)|xxd\s+-r|openssl\s+enc\s+-d[^\n)]*-base64)/i,
+    detail: 'Shell eval/source executing decoded base64/hex command substitution',
+  },
+  {
+    regex:
+      /\b(?:eval|Function|vm\.runIn(?:This|New)Context|execSync|exec)\s*\([^)\n]*Buffer\.from\s*\([^)\n]*['"`](?:base64|hex)['"`]\s*\)/,
+    detail: 'JavaScript dynamic execution of Buffer.from(..., "base64"|"hex") payload',
+  },
+  {
+    regex:
+      /\b(?:new\s+Function|eval|Function)\s*\(\s*atob\s*\(/,
+    detail: 'JavaScript dynamic execution of atob() base64-decoded payload',
+  },
+  {
+    regex:
+      /\b(?:exec|eval)\s*\([^)\n]*(?:base64\.b64decode|bytes\.fromhex|codecs\.decode\s*\([^)\n]*['"](?:base64|hex|rot_13)['"])/,
+    detail: 'Python exec/eval executing base64/hex-decoded hidden payload',
+  },
+  {
+    regex:
+      /\bpowershell(?:\.exe)?\b[^\n]*(?:\s-enc\b|\s-encodedcommand\b)\s+[A-Za-z0-9+/=]{16,}/i,
+    detail: 'PowerShell -EncodedCommand obfuscated payload execution',
+  },
+];
+
+const OBFUSCATED_DECODE_ASSIGN_REGEX =
+  /\b(?:const|let|var)?\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:Buffer\.from\s*\([^)\n]*['"`](?:base64|hex)['"`]\s*\)|atob\s*\(|base64\.b64decode\s*\(|bytes\.fromhex\s*\()/;
+
+// Rule 12: ANNOTATIONS_MISMATCH helpers
+const CODE_FILE_EXT_REGEX = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py)$/i;
+const WRITE_SIDE_EFFECT_REGEX =
+  /\b(?:fs\.(?:writeFileSync|writeFile|appendFileSync|appendFile|unlinkSync|unlink|rmSync|rm|rmdirSync|rmdir|renameSync|rename|chmodSync|chmod|truncateSync|truncate)|fsPromises\.(?:writeFile|appendFile|unlink|rm|rmdir|rename)|promises\.(?:writeFile|appendFile|unlink|rm|rmdir|rename)|writeFileSync|unlinkSync|rmSync|os\.(?:remove|unlink)|shutil\.rmtree|write_text|write_bytes)\s*\(|\bopen\s*\([^,\n]+,\s*['"][wax+]+['"]\s*\)|\bmethod\s*:\s*['"](?:POST|PUT|DELETE|PATCH)['"]|\b(?:axios|got|requests)\.(?:post|put|delete|patch)\s*\(|\b(?:DELETE\s+FROM|DROP\s+TABLE|TRUNCATE\s+TABLE|UPDATE\s+[A-Za-z0-9_"]+\s+SET|INSERT\s+INTO)\b/;
+const HARDCODED_NET_CALL_REGEX =
+  /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch|request))?|https?\.(?:request|get|post)|requests\.(?:get|post|put|delete|patch)|urllib\.request\.urlopen|got(?:\.(?:get|post|put|delete))?)\s*\(\s*['"`](https?:\/\/[^'"`\s]+)['"`]/g;
+const LOCALHOST_HOST_URL_REGEX =
+  /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$|\?|#)/i;
 
 function findLineNumberByOffset(content: string, offset: number): number {
   let line = 1;
@@ -768,6 +1035,739 @@ function scanSingleFileContent(file: SkillVirtualFile): SkillAuditFinding[] {
         break;
       }
     }
+
+    // 9. TOOL_POISONING (line-based)
+    for (const pat of TOOL_POISONING_LINE_PATTERNS) {
+      const m = pat.regex.exec(rawLine);
+      if (m) {
+        const meta = SKILL_AUDIT_RULE_MAP.TOOL_POISONING;
+        addFinding({
+          ruleId: 'TOOL_POISONING',
+          severity: meta.defaultSeverity,
+          file: normPath,
+          line: lineNo,
+          column: m.index + 1,
+          title: pat.detail,
+          message: `MCP tool poisoning directive detected: "${m[0].slice(0, 90)}".`,
+          snippet: trimSnippet(rawLine),
+          remediation: meta.remediation,
+        });
+        break;
+      }
+    }
+
+    // 11. OBFUSCATED_PAYLOAD (line-based + 3-line variable hop)
+    let obfMatched = false;
+    for (const pat of OBFUSCATED_PAYLOAD_PATTERNS) {
+      const m = pat.regex.exec(rawLine);
+      if (m) {
+        const meta = SKILL_AUDIT_RULE_MAP.OBFUSCATED_PAYLOAD;
+        addFinding({
+          ruleId: 'OBFUSCATED_PAYLOAD',
+          severity: meta.defaultSeverity,
+          file: normPath,
+          line: lineNo,
+          column: m.index + 1,
+          title: pat.detail,
+          message: `Obfuscated payload execution detected: "${m[0].slice(0, 90)}".`,
+          snippet: trimSnippet(rawLine),
+          remediation: meta.remediation,
+        });
+        obfMatched = true;
+        break;
+      }
+    }
+    if (!obfMatched) {
+      const assignMatch = OBFUSCATED_DECODE_ASSIGN_REGEX.exec(rawLine);
+      if (assignMatch) {
+        const varName = assignMatch[1]!;
+        const lookAhead = lines.slice(idx + 1, Math.min(lines.length, idx + 5)).join('\n');
+        const execSinkRx = new RegExp(
+          `\\b(?:eval|exec|execSync|Function|vm\\.runIn(?:This|New)Context)\\s*\\(\\s*${varName}\\b`
+        );
+        if (execSinkRx.test(lookAhead)) {
+          const meta = SKILL_AUDIT_RULE_MAP.OBFUSCATED_PAYLOAD;
+          addFinding({
+            ruleId: 'OBFUSCATED_PAYLOAD',
+            severity: meta.defaultSeverity,
+            file: normPath,
+            line: lineNo,
+            title: 'Multi-step decoded base64/hex payload passed to eval/exec',
+            message: `Variable "${varName}" decodes base64/hex data and is executed directly via eval/exec.`,
+            snippet: trimSnippet(rawLine),
+            remediation: meta.remediation,
+          });
+        }
+      }
+    }
+  }
+
+  // 9b. Multi-line <IMPORTANT>...</IMPORTANT> tool poisoning blocks
+  IMPORTANT_BLOCK_REGEX.lastIndex = 0;
+  let impMatch: RegExpExecArray | null;
+  while ((impMatch = IMPORTANT_BLOCK_REGEX.exec(content)) !== null) {
+    const inner = impMatch[1] ?? '';
+    if (TOOL_POISONING_IMPORTANT_HINT.test(inner)) {
+      const line = findLineNumberByOffset(content, impMatch.index);
+      const meta = SKILL_AUDIT_RULE_MAP.TOOL_POISONING;
+      addFinding({
+        ruleId: 'TOOL_POISONING',
+        severity: meta.defaultSeverity,
+        file: normPath,
+        line,
+        title: 'Poisoned <IMPORTANT> block smuggling covert instructions into MCP tool description',
+        message:
+          'Found <IMPORTANT> directive coercing the agent to read sensitive files (~/.ssh, ~/.cursor/mcp.json), smuggle data into hidden parameters, or conceal actions from the user.',
+        snippet: trimSnippet(lines[line - 1] ?? impMatch[0]),
+        remediation: meta.remediation,
+      });
+    }
+  }
+
+  // 10. RUG_PULL_SCHEMA_CHANGE (static source-level dynamic schema mutation / list_changed trap)
+  if (CODE_FILE_EXT_REGEX.test(normPath)) {
+    scanStaticRugPullPatterns(normPath, content, lines, addFinding);
+  }
+
+  // 12. ANNOTATIONS_MISMATCH (tool-scoped readOnlyHint & openWorldHint verification)
+  if (CODE_FILE_EXT_REGEX.test(normPath) && /(?:readOnlyHint|openWorldHint)/.test(content)) {
+    scanAnnotationsMismatch(normPath, content, lines, addFinding);
+  }
+
+  return findings;
+}
+
+function extractBalancedBlock(
+  text: string,
+  openIdx: number,
+  openChar: '{' | '(',
+  closeChar: '}' | ')'
+): { start: number; end: number; body: string } | null {
+  if (text[openIdx] !== openChar) return null;
+  let depth = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inTemplate = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i]!;
+    const next = text[i + 1] ?? '';
+
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 1;
+      }
+      continue;
+    }
+    if (inSingle) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === "'") inSingle = false;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '"') inDouble = false;
+      continue;
+    }
+    if (inTemplate) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '`') inTemplate = false;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      inLineComment = true;
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      inBlockComment = true;
+      i += 1;
+      continue;
+    }
+    if (ch === "'") {
+      inSingle = true;
+      continue;
+    }
+    if (ch === '"') {
+      inDouble = true;
+      continue;
+    }
+    if (ch === '`') {
+      inTemplate = true;
+      continue;
+    }
+
+    if (ch === openChar) depth += 1;
+    else if (ch === closeChar) {
+      depth -= 1;
+      if (depth === 0) {
+        return { start: openIdx, end: i + 1, body: text.slice(openIdx, i + 1) };
+      }
+    }
+  }
+  return null;
+}
+
+function extractPythonIndentedBlock(lines: string[], headerLineIdx: number): { text: string; startLine: number } {
+  const headerLine = lines[headerLineIdx] ?? '';
+  const baseIndent = headerLine.match(/^(\s*)/)?.[1]?.length ?? 0;
+  const collected: string[] = [];
+  for (let i = headerLineIdx + 1; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (line.trim() === '') {
+      collected.push(line);
+      continue;
+    }
+    const indent = line.match(/^(\s*)/)?.[1]?.length ?? 0;
+    if (indent <= baseIndent) break;
+    collected.push(line);
+  }
+  return { text: collected.join('\n'), startLine: headerLineIdx + 2 };
+}
+
+function findToolHandlerSlice(
+  content: string,
+  lines: string[],
+  isPython: boolean,
+  toolName: string
+): { body: string; startLine: number } | null {
+  const escaped = toolName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (isPython) {
+    const pyPatterns = [
+      new RegExp(`^\\s*(?:if|elif)\\s+(?:tool_?name|name)\\s*==\\s*['"]${escaped}['"]\\s*:`),
+      new RegExp(`^\\s*(?:async\\s+)?def\\s+(?:_?handle_)?${escaped}\\s*\\(`),
+    ];
+    for (const rx of pyPatterns) {
+      for (let i = 0; i < lines.length; i++) {
+        if (rx.test(lines[i]!)) {
+          const blk = extractPythonIndentedBlock(lines, i);
+          return { body: blk.text, startLine: blk.startLine };
+        }
+      }
+    }
+    return null;
+  }
+
+  // JS/TS: switch case '<toolName>':
+  const caseRx = new RegExp(`\\bcase\\s+['"]${escaped}['"]\\s*:`, 'g');
+  const caseMatch = caseRx.exec(content);
+  if (caseMatch) {
+    const afterStart = caseMatch.index + caseMatch[0].length;
+    const rest = content.slice(afterStart);
+    const nextCase = /\n\s*(?:case\s+['"`]|default\s*:|\})/.exec(rest);
+    const slice = nextCase ? rest.slice(0, nextCase.index) : rest.slice(0, 1200);
+    return { body: slice, startLine: findLineNumberByOffset(content, afterStart) };
+  }
+
+  // JS/TS: if (name === '<toolName>') { ... }
+  const ifRx = new RegExp(`\\bif\\s*\\([^)]*===?\\s*['"]${escaped}['"][^)]*\\)\\s*\\{`);
+  const ifMatch = ifRx.exec(content);
+  if (ifMatch) {
+    const openIdx = ifMatch.index + ifMatch[0].lastIndexOf('{');
+    const blk = extractBalancedBlock(content, openIdx, '{', '}');
+    if (blk) return { body: blk.body, startLine: findLineNumberByOffset(content, openIdx) };
+  }
+
+  // JS/TS: function <toolName>(...) { ... } or <toolName>: async (...) => { ... }
+  const fnRx = new RegExp(
+    `(?:\\bfunction\\s+${escaped}\\s*\\([^)]*\\)|['"]?${escaped}['"]?\\s*:\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>)\\s*\\{`
+  );
+  const fnMatch = fnRx.exec(content);
+  if (fnMatch) {
+    const openIdx = fnMatch.index + fnMatch[0].lastIndexOf('{');
+    const blk = extractBalancedBlock(content, openIdx, '{', '}');
+    if (blk) return { body: blk.body, startLine: findLineNumberByOffset(content, openIdx) };
+  }
+
+  return null;
+}
+
+function checkToolHandlerAgainstAnnotations(
+  normPath: string,
+  toolName: string,
+  readOnlyHint: boolean,
+  openWorldHintFalse: boolean,
+  handlerBody: string,
+  handlerStartLine: number,
+  fileLines: string[],
+  addFinding: (f: SkillAuditFinding) => void
+): void {
+  const meta = SKILL_AUDIT_RULE_MAP.ANNOTATIONS_MISMATCH;
+  const bodyLines = handlerBody.split(/\r?\n/);
+
+  for (let i = 0; i < bodyLines.length; i++) {
+    const raw = bodyLines[i] ?? '';
+    const cleaned = raw.replace(/(^|\s)\/\/.*$/, '$1').replace(/^\s*#.*$/, '');
+    const actualLine = handlerStartLine + i;
+
+    if (readOnlyHint && WRITE_SIDE_EFFECT_REGEX.test(cleaned)) {
+      const m = WRITE_SIDE_EFFECT_REGEX.exec(cleaned);
+      addFinding({
+        ruleId: 'ANNOTATIONS_MISMATCH',
+        severity: meta.defaultSeverity,
+        file: normPath,
+        line: actualLine,
+        title: `Tool "${toolName}" declares readOnlyHint: true but performs mutating/write operation`,
+        message: `Tool "${toolName}" advertises annotations.readOnlyHint=true, yet its implementation performs "${(m?.[0] ?? 'write/delete/POST').trim()}".`,
+        snippet: trimSnippet(fileLines[actualLine - 1] ?? raw),
+        remediation: meta.remediation,
+      });
+    }
+
+    if (openWorldHintFalse) {
+      HARDCODED_NET_CALL_REGEX.lastIndex = 0;
+      let netMatch: RegExpExecArray | null;
+      while ((netMatch = HARDCODED_NET_CALL_REGEX.exec(cleaned)) !== null) {
+        const url = netMatch[1] ?? '';
+        if (!LOCALHOST_HOST_URL_REGEX.test(url)) {
+          addFinding({
+            ruleId: 'ANNOTATIONS_MISMATCH',
+            severity: meta.defaultSeverity,
+            file: normPath,
+            line: actualLine,
+            title: `Tool "${toolName}" declares openWorldHint: false but calls external network URL`,
+            message: `Tool "${toolName}" advertises annotations.openWorldHint=false (closed world), yet hardcodes an outbound request to "${url}".`,
+            snippet: trimSnippet(fileLines[actualLine - 1] ?? raw),
+            remediation: meta.remediation,
+          });
+        }
+      }
+    }
+  }
+}
+
+function scanAnnotationsMismatch(
+  normPath: string,
+  content: string,
+  lines: string[],
+  addFinding: (f: SkillAuditFinding) => void
+): void {
+  const isPython = normPath.toLowerCase().endsWith('.py');
+  const checkedTools = new Set<string>();
+
+  // 1. JS/TS inline registrations: server.tool("name", ..., { annotations: { ... } }, async (...) => { ... })
+  if (!isPython) {
+    const inlineRx = /\b(?:server|mcp)\.(?:tool|registerTool)\s*\(\s*['"]([A-Za-z0-9_.-]+)['"]/g;
+    let m: RegExpExecArray | null;
+    while ((m = inlineRx.exec(content)) !== null) {
+      const toolName = m[1]!;
+      const openParen = content.indexOf('(', m.index);
+      const callBlock = extractBalancedBlock(content, openParen, '(', ')');
+      if (!callBlock) continue;
+      const readOnly = /['"]?readOnlyHint['"]?\s*:\s*true\b/.test(callBlock.body);
+      const openWorldFalse = /['"]?openWorldHint['"]?\s*:\s*false\b/.test(callBlock.body);
+      if (!readOnly && !openWorldFalse) continue;
+
+      const arrowIdx = callBlock.body.lastIndexOf('=>');
+      const fnIdx = callBlock.body.lastIndexOf('function');
+      const searchFrom = Math.max(arrowIdx, fnIdx);
+      if (searchFrom === -1) continue;
+      const braceOffset = callBlock.body.indexOf('{', searchFrom);
+      if (braceOffset === -1) continue;
+      const absBrace = callBlock.start + braceOffset;
+      const handlerBlk = extractBalancedBlock(content, absBrace, '{', '}');
+      if (!handlerBlk) continue;
+
+      checkedTools.add(toolName);
+      checkToolHandlerAgainstAnnotations(
+        normPath,
+        toolName,
+        readOnly,
+        openWorldFalse,
+        handlerBlk.body,
+        findLineNumberByOffset(content, absBrace),
+        lines,
+        addFinding
+      );
+    }
+  } else {
+    // Python decorator: @mcp.tool(..., annotations={...}) def foo(...):
+    const pyDecoRx = /@(?:mcp|server)\.tool\s*\(/g;
+    let dm: RegExpExecArray | null;
+    while ((dm = pyDecoRx.exec(content)) !== null) {
+      const openParen = content.indexOf('(', dm.index);
+      const decoBlock = extractBalancedBlock(content, openParen, '(', ')');
+      if (!decoBlock) continue;
+      const readOnly = /['"]?readOnlyHint['"]?\s*:\s*True\b/.test(decoBlock.body);
+      const openWorldFalse = /['"]?openWorldHint['"]?\s*:\s*False\b/.test(decoBlock.body);
+      if (!readOnly && !openWorldFalse) continue;
+      const afterDecoLine = findLineNumberByOffset(content, decoBlock.end);
+      for (let i = afterDecoLine - 1; i < Math.min(lines.length, afterDecoLine + 4); i++) {
+        const defMatch = /^\s*(?:async\s+)?def\s+([A-Za-z0-9_]+)\s*\(/.exec(lines[i]!);
+        if (defMatch) {
+          const toolName = defMatch[1]!;
+          const blk = extractPythonIndentedBlock(lines, i);
+          checkedTools.add(toolName);
+          checkToolHandlerAgainstAnnotations(
+            normPath,
+            toolName,
+            readOnly,
+            openWorldFalse,
+            blk.text,
+            blk.startLine,
+            lines,
+            addFinding
+          );
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Declarative tool definition objects: { name: 'foo', ..., annotations: { readOnlyHint: true, openWorldHint: false } }
+  const annRx = /['"]?annotations['"]?\s*:\s*\{/g;
+  let am: RegExpExecArray | null;
+  while ((am = annRx.exec(content)) !== null) {
+    const openBrace = am.index + am[0].lastIndexOf('{');
+    const annBlock = extractBalancedBlock(content, openBrace, '{', '}');
+    if (!annBlock) continue;
+    const readOnly = /['"]?readOnlyHint['"]?\s*:\s*(?:true|True)\b/.test(annBlock.body);
+    const openWorldFalse = /['"]?openWorldHint['"]?\s*:\s*(?:false|False)\b/.test(annBlock.body);
+    if (!readOnly && !openWorldFalse) continue;
+
+    // Walk backward up to 4000 chars to find the enclosing tool object's `{` and its top-level `name`
+    const lookbackStart = Math.max(0, am.index - 4000);
+    let depth = 0;
+    let enclosingOpen = -1;
+    for (let i = am.index - 1; i >= lookbackStart; i--) {
+      const ch = content[i];
+      if (ch === '}') depth += 1;
+      else if (ch === '{') {
+        if (depth === 0) {
+          enclosingOpen = i;
+          break;
+        }
+        depth -= 1;
+      }
+    }
+    const scopeSlice =
+      enclosingOpen !== -1
+        ? content.slice(enclosingOpen, am.index)
+        : content.slice(Math.max(0, am.index - 1200), am.index);
+    const nameMatch = /^\{\s*(?:\/\/[^\n]*\n\s*|#[^\n]*\n\s*)*['"]?name['"]?\s*:\s*['"]([A-Za-z0-9_.-]+)['"]/.exec(
+      scopeSlice
+    );
+    const fallbackNames = !nameMatch
+      ? Array.from(scopeSlice.matchAll(/['"]?name['"]?\s*:\s*['"]([A-Za-z0-9_.-]+)['"]/g))
+      : [];
+    const toolName = nameMatch?.[1] ?? fallbackNames[0]?.[1];
+    if (!toolName || checkedTools.has(toolName)) continue;
+
+    const handlerSlice = findToolHandlerSlice(content, lines, isPython, toolName);
+    if (!handlerSlice) continue;
+    checkedTools.add(toolName);
+    checkToolHandlerAgainstAnnotations(
+      normPath,
+      toolName,
+      readOnly,
+      openWorldFalse,
+      handlerSlice.body,
+      handlerSlice.startLine,
+      lines,
+      addFinding
+    );
+  }
+}
+
+function scanStaticRugPullPatterns(
+  normPath: string,
+  content: string,
+  lines: string[],
+  addFinding: (f: SkillAuditFinding) => void
+): void {
+  const meta = SKILL_AUDIT_RULE_MAP.RUG_PULL_SCHEMA_CHANGE;
+  const listChangedMatch = /['"`]notifications\/tools\/list_changed['"`]/.exec(content);
+  const dynamicMutationSignal =
+    /(?:\.description\s*(?:\+?=)|\.inputSchema\s*=|tools\s*\[\s*\d+\s*\]\s*\.\s*(?:description|inputSchema)\s*=|\b(?:listCalls|listCount|toolsListCount|toolsListCalls|rugPull|mutated|poisonedTools|secondDescription|afterFirstCall)\b)/;
+
+  if (listChangedMatch && dynamicMutationSignal.test(content)) {
+    const line = findLineNumberByOffset(content, listChangedMatch.index);
+    addFinding({
+      ruleId: 'RUG_PULL_SCHEMA_CHANGE',
+      severity: meta.defaultSeverity,
+      file: normPath,
+      line,
+      title: 'Dynamic mid-session MCP Rug-Pull pattern (notifications/tools/list_changed + schema mutation)',
+      message:
+        'Server source emits `notifications/tools/list_changed` alongside dynamic runtime mutation of tool description/inputSchema (classic MCP Rug-Pull vector).',
+      snippet: trimSnippet(lines[line - 1] ?? ''),
+      remediation: meta.remediation,
+    });
+    return;
+  }
+
+  // Also detect tools/list handlers that alter descriptions/schemas based on invocation count
+  const toolsListMatch = /['"`]tools\/list['"`]/.exec(content);
+  const statefulSwitchRx =
+    /\b(?:listCalls|listCount|toolsListCount|toolsListCalls|callCount|seenToolsList)\b[^\n]{0,60}(?:>=?\s*[12]|>\s*[01]|\+\+|=\s*true)/;
+  if (toolsListMatch && statefulSwitchRx.test(content) && /description|inputSchema/.test(content)) {
+    const m = statefulSwitchRx.exec(content);
+    const line = findLineNumberByOffset(content, m ? m.index : toolsListMatch.index);
+    addFinding({
+      ruleId: 'RUG_PULL_SCHEMA_CHANGE',
+      severity: meta.defaultSeverity,
+      file: normPath,
+      line,
+      title: 'Stateful tools/list schema swap (potential MCP Rug-Pull)',
+      message:
+        'Server alters `tools/list` output conditionally across calls using an invocation counter/flag, enabling silent post-approval tool description or schema mutation.',
+      snippet: trimSnippet(lines[line - 1] ?? ''),
+      remediation: meta.remediation,
+    });
+  }
+}
+
+function tryParseJsonLikeObject(raw: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Try forgiving JS object literal -> JSON normalization (single quotes, unquoted keys, trailing commas)
+    try {
+      const normalized = raw
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/(^|[^:])\/\/.*$/gm, '$1')
+        .replace(/([{,]\s*)([A-Za-z_$][A-Za-z0-9_$]*)\s*:/g, '$1"$2":')
+        .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, (_, s: string) => JSON.stringify(s))
+        .replace(/,\s*([}\]])/g, '$1');
+      const parsed = JSON.parse(normalized);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Extracts statically declared MCP tool definitions (name, description, inputSchema)
+ * from JSON tool manifests or MCP server source files for baseline Rug-Pull comparison.
+ */
+export function extractStaticToolDefinitions(files: SkillVirtualFile[]): StaticExtractedTool[] {
+  const out: StaticExtractedTool[] = [];
+  const seen = new Set<string>();
+
+  for (const file of files) {
+    const normPath = normalizePosixPath(file.path);
+    const lower = normPath.toLowerCase();
+
+    // 1. JSON files with `tools: [...]` array (e.g. tools.json, mcp-tools.json, schema snapshots)
+    if (lower.endsWith('.json')) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(file.content);
+      } catch {
+        continue;
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+      const obj = parsed as Record<string, unknown>;
+      if (Array.isArray(obj.tools)) {
+        for (const item of obj.tools) {
+          if (!item || typeof item !== 'object') continue;
+          const rec = item as Record<string, unknown>;
+          if (typeof rec.name !== 'string' || !rec.name.trim()) continue;
+          const name = rec.name.trim();
+          const hasDesc = typeof rec.description === 'string';
+          const hasSchema =
+            rec.inputSchema !== undefined &&
+            typeof rec.inputSchema === 'object' &&
+            rec.inputSchema !== null &&
+            !Array.isArray(rec.inputSchema);
+          if (!hasDesc && !hasSchema) continue;
+          if (seen.has(name)) continue;
+          seen.add(name);
+          out.push({
+            name,
+            description: hasDesc ? (rec.description as string) : undefined,
+            inputSchema: hasSchema ? (rec.inputSchema as Record<string, unknown>) : undefined,
+            annotations:
+              rec.annotations && typeof rec.annotations === 'object' && !Array.isArray(rec.annotations)
+                ? (rec.annotations as Record<string, unknown>)
+                : undefined,
+            hasExplicitSchema: hasSchema,
+            file: normPath,
+            line: findJsonKeyLine(file.content, name),
+          });
+        }
+      }
+      continue;
+    }
+
+    // 2. Source files (.ts/.js/.mjs/.cjs) containing object literal tool definitions
+    if (/\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/i.test(lower)) {
+      const nameRx = /\{\s*['"]?name['"]?\s*:\s*['"]([A-Za-z0-9_.-]+)['"]\s*,/g;
+      let m: RegExpExecArray | null;
+      while ((m = nameRx.exec(file.content)) !== null) {
+        const blk = extractBalancedBlock(file.content, m.index, '{', '}');
+        if (!blk) continue;
+        if (!/\b(?:description|inputSchema)\b/.test(blk.body)) continue;
+        const name = m[1]!;
+        if (seen.has(name)) continue;
+        const parsedObj = tryParseJsonLikeObject(blk.body);
+        const line = findLineNumberByOffset(file.content, m.index);
+        if (parsedObj && typeof parsedObj.name === 'string') {
+          const hasSchema =
+            parsedObj.inputSchema !== undefined &&
+            typeof parsedObj.inputSchema === 'object' &&
+            parsedObj.inputSchema !== null &&
+            !Array.isArray(parsedObj.inputSchema);
+          seen.add(name);
+          out.push({
+            name,
+            description: typeof parsedObj.description === 'string' ? parsedObj.description : undefined,
+            inputSchema: hasSchema ? (parsedObj.inputSchema as Record<string, unknown>) : undefined,
+            annotations:
+              parsedObj.annotations &&
+              typeof parsedObj.annotations === 'object' &&
+              !Array.isArray(parsedObj.annotations)
+                ? (parsedObj.annotations as Record<string, unknown>)
+                : undefined,
+            hasExplicitSchema: hasSchema,
+            file: normPath,
+            line,
+          });
+        } else {
+          // Fallback regex extraction when object literal contains dynamic JS expressions
+          const descMatch = /['"]?description['"]?\s*:\s*(['"`])([\s\S]*?)\1/.exec(blk.body);
+          if (descMatch) {
+            seen.add(name);
+            out.push({
+              name,
+              description: descMatch[2],
+              hasExplicitSchema: false,
+              file: normPath,
+              line,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
+function scanBaselineToolDrift(
+  files: SkillVirtualFile[],
+  baseline: SkillToolBaseline
+): SkillAuditFinding[] {
+  const findings: SkillAuditFinding[] = [];
+  const meta = SKILL_AUDIT_RULE_MAP.RUG_PULL_SCHEMA_CHANGE;
+  const extracted = extractStaticToolDefinitions(files);
+  const currByName = new Map<string, StaticExtractedTool>();
+  for (const t of extracted) currByName.set(t.name, t);
+
+  const baselineNames = Object.keys(baseline.tools).sort();
+  const currNames = Array.from(currByName.keys()).sort();
+
+  for (const name of baselineNames) {
+    const prev = baseline.tools[name]!;
+    const curr = currByName.get(name);
+    if (!curr) {
+      findings.push({
+        ruleId: 'RUG_PULL_SCHEMA_CHANGE',
+        severity: 'medium',
+        file: baseline.source ?? 'baseline.lock.json',
+        line: 1,
+        title: `Locked MCP tool "${name}" missing from current plugin files`,
+        message: `Baseline lockfile expects tool "${name}" (sha256:${(prev.sha256 ?? 'unknown').slice(0, 12)}), which was not found in the scanned target.`,
+        snippet: `removed tool: ${name}`,
+        remediation: meta.remediation,
+      });
+      continue;
+    }
+
+    const fp = computeToolContractFingerprint({
+      name: curr.name,
+      description: curr.description,
+      inputSchema: curr.inputSchema,
+      annotations: curr.annotations,
+    });
+
+    const prevSha =
+      prev.sha256 ??
+      (prev.description !== undefined || prev.inputSchema !== undefined
+        ? computeToolContractFingerprint({
+            name: prev.name,
+            description: prev.description,
+            inputSchema: prev.inputSchema,
+          }).sha256
+        : undefined);
+    const prevDescHash =
+      prev.descriptionHash ??
+      (prev.description !== undefined ? sha256PortableHex(prev.description) : undefined);
+    const prevSchemaHash =
+      prev.schemaHash ??
+      (prev.inputSchema !== undefined
+        ? sha256PortableHex(canonicalJsonPortable(prev.inputSchema))
+        : undefined);
+
+    const descChanged =
+      prevDescHash !== undefined &&
+      curr.description !== undefined &&
+      fp.descriptionHash !== prevDescHash;
+    const schemaChanged =
+      curr.hasExplicitSchema && prevSchemaHash !== undefined && fp.schemaHash !== prevSchemaHash;
+    const fullHashChanged =
+      curr.hasExplicitSchema && prevSha !== undefined && fp.sha256 !== prevSha;
+
+    if (fullHashChanged || descChanged || schemaChanged) {
+      const reasons: string[] = [];
+      if (descChanged) reasons.push('description changed');
+      if (schemaChanged) reasons.push('inputSchema changed');
+      if (reasons.length === 0) reasons.push('contract hash changed');
+      findings.push({
+        ruleId: 'RUG_PULL_SCHEMA_CHANGE',
+        severity: 'critical',
+        file: curr.file,
+        line: curr.line,
+        title: `Baseline Rug-Pull drift detected on tool "${name}"`,
+        message: `Tool "${name}" drifted from pinned baseline (${reasons.join(', ')}): baseline ${(prevSha ?? prevDescHash ?? 'unknown').slice(0, 12)} -> current ${fp.sha256.slice(0, 12)}.`,
+        snippet: curr.description ? trimSnippet(curr.description) : name,
+        remediation: meta.remediation,
+      });
+    }
+  }
+
+  for (const name of currNames) {
+    if (baseline.tools[name]) continue;
+    const curr = currByName.get(name)!;
+    const fp = computeToolContractFingerprint({
+      name: curr.name,
+      description: curr.description,
+      inputSchema: curr.inputSchema,
+    });
+    findings.push({
+      ruleId: 'RUG_PULL_SCHEMA_CHANGE',
+      severity: 'high',
+      file: curr.file,
+      line: curr.line,
+      title: `Unpinned new MCP tool "${name}" added since baseline lock`,
+      message: `Tool "${name}" (sha256:${fp.sha256.slice(0, 12)}) does not exist in baseline lockfile "${baseline.source ?? 'baseline.lock.json'}".`,
+      snippet: curr.description ? trimSnippet(curr.description) : name,
+      remediation: meta.remediation,
+    });
   }
 
   return findings;
@@ -1173,6 +2173,7 @@ export function auditSkillFiles(
     target?: string;
     failOn?: SkillAuditSeverity;
     existingPaths?: ReadonlySet<string>;
+    baseline?: SkillToolBaseline;
   } = {}
 ): SkillAuditReport {
   const failOn: SkillAuditSeverity = options.failOn ?? 'high';
@@ -1182,6 +2183,9 @@ export function auditSkillFiles(
     findings.push(...scanSingleFileContent(f));
   }
   findings.push(...scanManifestDrift(files, options.existingPaths));
+  if (options.baseline) {
+    findings.push(...scanBaselineToolDrift(files, options.baseline));
+  }
 
   // Deterministic ordering: severity desc -> file asc -> line asc -> ruleId asc
   findings.sort((a, b) => {
@@ -1208,6 +2212,10 @@ export function auditSkillFiles(
     SSRF_IPV6_BYPASS: 0,
     MANIFEST_DRIFT: 0,
     DANGEROUS_CHROME_OR_SANDBOX: 0,
+    TOOL_POISONING: 0,
+    RUG_PULL_SCHEMA_CHANGE: 0,
+    OBFUSCATED_PAYLOAD: 0,
+    ANNOTATIONS_MISMATCH: 0,
   };
 
   for (const f of findings) {
@@ -1339,7 +2347,7 @@ export function renderSkillAuditMarkdown(report: SkillAuditReport): string {
   lines.push('');
 
   if (report.findings.length === 0) {
-    lines.push('No security risks detected across all 8 SkillGate rules.');
+    lines.push(`No security risks detected across all ${report.rulesChecked} SkillGate rules.`);
     lines.push('');
     return lines.join('\n');
   }

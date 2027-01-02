@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   auditSkillFiles,
+  parseSkillBaselineJson,
   type SkillAuditReport,
   type SkillAuditSeverity,
+  type SkillToolBaseline,
   type SkillVirtualFile,
 } from './skill-audit-rules.js';
 
@@ -84,6 +86,25 @@ export interface AuditSkillDirectoryOptions {
   failOn?: SkillAuditSeverity;
   maxFiles?: number;
   maxFileBytes?: number;
+  baselinePath?: string;
+  baseline?: SkillToolBaseline;
+}
+
+export function loadSkillBaselineFile(baselinePath: string): SkillToolBaseline {
+  const abs = path.resolve(baselinePath);
+  if (!fs.existsSync(abs)) {
+    throw new Error(`Baseline lockfile not found: ${baselinePath}`);
+  }
+  const raw = fs.readFileSync(abs, 'utf8');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(
+      `Failed to parse baseline JSON "${baselinePath}": ${err instanceof Error ? err.message : String(err)}`
+    );
+  }
+  return parseSkillBaselineJson(parsed, path.basename(abs));
 }
 
 export function collectSkillDirectoryFiles(
@@ -180,9 +201,13 @@ export function auditSkillTarget(
     maxFiles: options.maxFiles,
     maxFileBytes: options.maxFileBytes,
   });
+  const baseline =
+    options.baseline ??
+    (options.baselinePath ? loadSkillBaselineFile(options.baselinePath) : undefined);
   return auditSkillFiles(files, {
     target: displayTarget,
     failOn: options.failOn ?? 'high',
     existingPaths,
+    baseline,
   });
 }

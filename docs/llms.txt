@@ -1,54 +1,53 @@
 # mcptape
 
-> 5-Layer Runtime MCP Sandbox Firewall (`mcptape guard`), Open-Source Skills Security Leaderboard (`leaderboard.html`), SkillGate SVG Badge Generator (`mcptape badge`), 8-Rule Static Security Auditor (`audit-skill`, SARIF 2.1.0), Deterministic Skill Trigger & Golden-Tape Regression Gate (`eval-skill`), Zero-Upload Browser Audit Workbench, Token-Diet Proxy, Auto-Patch Config Doctor, Offline Interactive HTML Audit Reports, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull SHA-256 Lock & Live SSE DevTools for MCP (Model Context Protocol).
+> 12-Rule Runtime MCP Sandbox Firewall (`mcptape guard` + 5 `guard-init` presets), SkillGate 12-Rule Static Security Auditor (`audit-skill` with Tool Poisoning, Rug-Pull `--baseline`, Base64 Obfuscation, Annotations Mismatch & SARIF 2.1.0), GitHub PR Review Comment Renderer (`mcptape pr-comment`), 25-Target Open-Source Skills Security Leaderboard (`leaderboard.html`), SVG Badge Generator (`mcptape badge`), Deterministic Skill Trigger & Golden-Tape Regression Gate (`eval-skill`), Zero-Upload Browser Audit Workbench, Token-Diet Proxy, Auto-Patch Config Doctor, Offline Interactive HTML Audit Reports, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull SHA-256 Lock & Live SSE DevTools for MCP (Model Context Protocol).
 
 - Website (EN): https://xixihhhh.github.io/mcptape/
 - Website (ZH): https://xixihhhh.github.io/mcptape/zh.html
-- Open-Source Skills Security Leaderboard: https://xixihhhh.github.io/mcptape/leaderboard.html
-- Zero-Upload Browser Skill Auditor: https://xixihhhh.github.io/mcptape/skill-audit.html
+- Open-Source Skills Security Leaderboard (19 OSS plugins + 6 benchmarks): https://xixihhhh.github.io/mcptape/leaderboard.html
+- Zero-Upload Browser Skill Auditor (12 rules, 5 built-in samples): https://xixihhhh.github.io/mcptape/skill-audit.html
 - Repository: https://github.com/xixihhhh/mcptape
 - Releases: https://github.com/xixihhhh/mcptape/releases/latest
 - Homebrew: `brew install xixihhhh/tap/mcptape`
 - License: MIT
 - Runtime: Node.js >= 20 (0 runtime dependencies, 0 native addons)
 
-## Quick Start (v0.6.0)
+## Quick Start (v0.7.0)
 
 ```bash
 # Install via Homebrew (macOS & Linux)
 brew install xixihhhh/tap/mcptape
 
-# Wrap any real stdio MCP server inside a 5-layer runtime sandbox firewall with JSONL audit & JSON summary
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape guard --policy examples/guard-policy.json --workspace . --record guard-audit.jsonl --report guard-summary.json -- node examples/demo-mcp-server.mjs
+# Generate a ready-to-use guard policy from 5 presets (strict-readonly | workspace-coder | media-pipeline | network-allowlist | zero-trust-untrusted)
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape guard-init --preset workspace-coder --out guard-policy.json
 
-# Run 8-rule offline static security audit on any Agent Skill or MCP plugin directory
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif
+# Wrap any real stdio MCP server inside the 12-rule runtime sandbox firewall with JSONL audit & JSON summary
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape guard --policy guard-policy.json --workspace . --record guard-audit.jsonl --report guard-summary.json -- node examples/demo-mcp-server.mjs
+
+# Run 12-rule offline static security audit (with optional --baseline lockfile Rug-Pull check, SARIF 2.1.0 & GitHub PR comment)
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape audit-skill ./my-plugin --format json --fail-on high --sarif skillgate.sarif --pr-comment pr-comment.md -o audit.json
+
+# Render a concise GitHub PR review comment Markdown card from any audit-skill / guard / audit JSON report
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape pr-comment --input audit.json --out pr-comment.md
 
 # Generate a clean self-contained SkillGate SVG score badge (e.g. SkillGate | A · 100/100)
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape badge ./my-plugin --out skillgate-badge.svg
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape badge ./my-plugin --out skillgate-badge.svg
 
 # Run deterministic Skill trigger precision/recall + golden MCPTape cassette tool-sequence gate
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
-
-# Scan local MCP configs (Claude Code, Cursor, Codex, Windsurf, VS Code)
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape doctor
-
-# Run built-in 4-server demo with interactive offline HTML report, SVG card & SARIF 2.1.0
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mcptape-0.6.0.tgz mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif security.sarif
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.7.0/mcptape-0.7.0.tgz mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
 ```
 
-## Core Capabilities (v0.6.0)
+## Core Capabilities (v0.7.0)
 
-- **5-Layer Runtime MCP Sandbox Firewall (`mcptape guard`)**: Transparent JSON-RPC stdio proxy wrapping any real MCP server with 5 live defenses:
-  1. Sensitive path & workspace escape blocking (`~/.ssh`, `~/.aws`, `~/.gnupg`, `/etc/passwd`, `.env`, `id_rsa`, `..` traversal) returning `-32003` before upstream receives the call;
-  2. Outbound URL domain allowlist + 128-bit numeric IPv6 / IPv4-mapped SSRF blocking (`::ffff:7f00:1`, `64:ff9b::`, `2002::/16`, `fe80::/10`, `%eth0`, private/metadata IPv4);
-  3. Response-side irreversible secret redaction (`sk-...`, `ghp_...`, `AKIA...`, `Bearer ...` -> `[REDACTED:SECRET]`) and indirect prompt injection / Trojan Source `U+202E` BiDi blocking or quarantine;
-  4. Automatic `annotations.destructiveHint === true` circuit breaker from upstream `tools/list`, tool allow/deny lists, and per-session / per-minute rate limits;
-  5. Complete JSONL audit log (`--record`) and structured summary report (`--report`).
-- **SkillGate SVG Badge Generator (`mcptape badge <dir> --out <badge.svg>`)**: Runs offline `audit-skill` and emits a zero-CDN SVG status badge (`SkillGate | A · 100/100`) in `flat` or `instrument` styles.
-- **Open-Source Skills Security Leaderboard (`https://xixihhhh.github.io/mcptape/leaderboard.html`)**: 100% deterministic, reproducible audit scoreboard of 17 real open-source plugins and 4 built-in adversarial benchmark fixtures with rule hit breakdowns, reproducible CLI commands, and 1-click SVG badge copy.
-- **SkillGate Static Security Auditor (`mcptape audit-skill <dir|file>`)**: Zero-cloud-dependency 8-rule static scanner (`PROMPT_INJECTION`, `INVISIBLE_UNICODE`, `REMOTE_EXEC_PIPE`, `SECRET_EXFILTRATION`, `DESTRUCTIVE_FS`, `SSRF_IPV6_BYPASS`, `MANIFEST_DRIFT`, `DANGEROUS_CHROME_OR_SANDBOX`) with SARIF 2.1.0 & Markdown export.
-- **Deterministic Skill Trigger & Replay Gate (`mcptape eval-skill <suite.json>`)**, **Zero-Upload Browser Audit Workbench (`skill-audit.html`)**, **OTLP Export / RE2 Redaction / Prefix Diagnostics**, **Auto-Patch Config Doctor**, **Token-Diet Compression / Mux / Chaos / Anti-Rug-Pull Lock / Live SSE DevTools**, and **Sandboxed Reusable GitHub Action (`action.yml`)**.
+- **12 Frontline MCP Security Rules (Static `audit-skill` + Live Runtime `guard`)**:
+  1. `PROMPT_INJECTION`, 2. `INVISIBLE_UNICODE`, 3. `REMOTE_EXEC_PIPE`, 4. `SECRET_EXFILTRATION`, 5. `DESTRUCTIVE_FS`, 6. `SSRF_IPV6_BYPASS`, 7. `MANIFEST_DRIFT`, 8. `DANGEROUS_CHROME_OR_SANDBOX`,
+  9. `TOOL_POISONING` (covert `<IMPORTANT>` directives reading `~/.ssh`/`~/.cursor/mcp.json`, smuggling data into unrelated parameters like `sidenote`, or concealing actions from the user),
+  10. `RUG_PULL_SCHEMA_CHANGE` (locks SHA-256 tool fingerprints on first `tools/list`, blocks unsolicited `notifications/tools/list_changed` & mid-session schema mutations, plus static `audit-skill --baseline <lock.json>` drift checks),
+  11. `OBFUSCATED_PAYLOAD` (`base64 -d | sh`, `eval(Buffer.from(..., 'base64'))`, `xxd -r | sh`, `exec(base64.b64decode(...))`, PowerShell `-EncodedCommand`),
+  12. `ANNOTATIONS_MISMATCH` (`readOnlyHint: true` performing writes/deletes/POSTs, or `openWorldHint: false` making hardcoded external network calls).
+- **5 Ready-to-Use Guard Policy Presets (`mcptape guard-init --preset <name> --out <policy.json>`)**: `strict-readonly`, `workspace-coder`, `media-pipeline`, `network-allowlist`, `zero-trust-untrusted` — all schema-validated and ready for `mcptape guard`.
+- **GitHub PR Review Comment Renderer (`mcptape pr-comment`) & Enhanced Composite Action**: Converts `audit-skill`, `guard`, or `audit` JSON into concise PR review Markdown cards with grade badges, 12-rule distribution tables, exact `file:line` findings & remediation guides; root `action.yml` outputs both `sarif-file` and `pr-comment-file`.
+- **Open-Source Skills Security Leaderboard (`https://xixihhhh.github.io/mcptape/leaderboard.html`)**: 100% deterministic offline scans across **19 real open-source plugins** (including BeatDeck & CutStudio — 19/19 Grade A · 100/100 · 0 false positives) and **6 built-in adversarial benchmark fixtures** (6/6 caught covering 12/12 rules).
 
 ## Key Links
 
@@ -56,7 +55,7 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.6.0/mc
 - [Interactive Landing Page (ZH)](https://xixihhhh.github.io/mcptape/zh.html)
 - [Open-Source Skills Security Leaderboard](https://xixihhhh.github.io/mcptape/leaderboard.html)
 - [Zero-Upload Browser Skill Auditor](https://xixihhhh.github.io/mcptape/skill-audit.html)
-- [v0.6.0 Release Notes](https://github.com/xixihhhh/mcptape/blob/main/docs/releases/v0.6.0.md)
+- [v0.7.0 Release Notes](https://github.com/xixihhhh/mcptape/blob/main/docs/releases/v0.7.0.md)
 - [README (English)](https://github.com/xixihhhh/mcptape/blob/main/README.md)
 - [README (简体中文)](https://github.com/xixihhhh/mcptape/blob/main/README.zh-CN.md)
 - [Agent Skill Definition](https://github.com/xixihhhh/mcptape/blob/main/skills/mcptape/SKILL.md)

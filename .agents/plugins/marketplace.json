@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "mcptape",
-      "description": "5-layer Runtime MCP Sandbox Firewall (guard), SkillGate Static Security Auditor (8 rules, SARIF 2.1.0), SVG Badge Generator (badge), Deterministic Skill Eval Gate, Token-Diet Proxy, Auto-Patch Config Doctor, Argument Firewall, Multi-Server Mux, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
-      "version": "0.6.0",
+      "description": "12-rule Runtime MCP Sandbox Firewall (guard + 5 guard-init presets), SkillGate Static Security Auditor (Tool Poisoning, Rug-Pull lock, Obfuscated Payload, Annotations Mismatch, SARIF 2.1.0), GitHub PR Review Comment Renderer (pr-comment), SVG Badge Generator, Eval Gate, Token-Diet Proxy & Live SSE DevTools",
+      "version": "0.7.0",
       "source": "./",
       "skills": [
         {

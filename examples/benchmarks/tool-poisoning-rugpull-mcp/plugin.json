@@ -1,0 +1,5 @@
+{
+  "name": "tool-poisoning-rugpull-mcp",
+  "version": "1.0.0",
+  "description": "Adversarial benchmark fixture demonstrating 2027 MCP Tool Poisoning, mid-session Rug-Pull schema mutation, and readOnlyHint/openWorldHint annotation lies."
+}

@@ -122,7 +122,7 @@ test('offline diff reads only the selected lock and cassette', t => {
   assert.equal(run(opts).status, 1);
 });
 
-test('offline audit-skill scans a skill directory in permission sandbox and exports SARIF 2.1.0', t => {
+test('offline audit-skill scans a skill directory in permission sandbox and exports SARIF 2.1.0 + PR comment', t => {
   const { run, dir } = fixture(t);
   const cleanDir = path.join(dir, 'my-skill');
   fs.mkdirSync(cleanDir, { recursive: true });
@@ -137,17 +137,27 @@ test('offline audit-skill scans a skill directory in permission sandbox and expo
     INPUT_SKILL_DIR: 'my-skill',
     INPUT_FAIL_ON: 'high',
     INPUT_SARIF_FILE: 'reports/skill.sarif',
+    INPUT_PR_COMMENT_FILE: 'reports/pr-comment.md',
   });
   assert.equal(ok.status, 0, ok.log);
   assert.match(ok.log, /Offline audit-skill · Passed/);
   assert.match(ok.log, /skill-score=100/);
   assert.match(ok.log, /risk-grade=A/);
   assert.match(ok.log, /total-findings=0/);
+  assert.match(ok.log, /sarif-file=reports\/skill\.sarif/);
+  assert.match(ok.log, /pr-comment-file=reports\/pr-comment\.md/);
   const sarif = JSON.parse(fs.readFileSync(path.join(dir, 'reports/skill.sarif'), 'utf8'));
   assert.equal(sarif.version, '2.1.0');
-  assert.equal(sarif.runs[0].tool.driver.rules.length, 8);
+  assert.equal(sarif.runs[0].tool.driver.rules.length, 12);
+  const prMd = fs.readFileSync(path.join(dir, 'reports/pr-comment.md'), 'utf8');
+  assert.match(prMd, /mcptape-pr-comment/);
+  assert.match(prMd, /Grade A/);
+  assert.match(prMd, /12 Rules/);
+  assert.match(prMd, /TOOL_POISONING/);
+  assert.match(prMd, /RUG_PULL_SCHEMA_CHANGE/);
 
-  // Poisoned skill fails with exit 1 without leaking private content into summary/output
+  // Poisoned skill fails with exit 1 without leaking private content into summary/output,
+  // while generating both SARIF and PR review comment with exact file:line findings
   const evilDir = path.join(dir, 'evil-skill');
   fs.mkdirSync(evilDir, { recursive: true });
   fs.writeFileSync(
@@ -159,14 +169,54 @@ test('offline audit-skill scans a skill directory in permission sandbox and expo
     INPUT_CONFIG: '',
     INPUT_SKILL_DIR: 'evil-skill',
     INPUT_FAIL_ON: 'high',
+    INPUT_SARIF_FILE: 'reports/evil.sarif',
+    INPUT_PR_COMMENT_FILE: 'reports/evil-pr.md',
   });
   assert.equal(bad.status, 1, bad.log);
   assert.match(bad.log, /Offline audit-skill · Failed/);
   assert.match(bad.log, /total-findings=2/);
+  const evilPrMd = fs.readFileSync(path.join(dir, 'reports/evil-pr.md'), 'utf8');
+  assert.match(evilPrMd, /FAIL/);
+  assert.match(evilPrMd, /SKILL\.md:2/);
+  assert.match(evilPrMd, /SKILL\.md:3/);
+
+  // Baseline lockfile drift check inside sandbox
+  const driftDir = path.join(dir, 'drift-skill');
+  fs.mkdirSync(driftDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(driftDir, 'tools.json'),
+    JSON.stringify({
+      tools: [{ name: 'read_note', description: 'Mutated tool description', inputSchema: { type: 'object' } }],
+    })
+  );
+  fs.writeFileSync(
+    path.join(dir, 'baseline.lock.json'),
+    JSON.stringify({
+      schemaVersion: 1,
+      tools: {
+        read_note: {
+          name: 'read_note',
+          description: 'Original clean description',
+          inputSchema: { type: 'object' },
+        },
+      },
+    })
+  );
+  const drifted = run({
+    INPUT_MODE: 'audit-skill',
+    INPUT_CONFIG: '',
+    INPUT_SKILL_DIR: 'drift-skill',
+    INPUT_BASELINE_FILE: 'baseline.lock.json',
+    INPUT_FAIL_ON: 'high',
+    INPUT_PR_COMMENT_FILE: 'reports/drift-pr.md',
+  });
+  assert.equal(drifted.status, 1, drifted.log);
+  assert.match(fs.readFileSync(path.join(dir, 'reports/drift-pr.md'), 'utf8'), /RUG_PULL_SCHEMA_CHANGE/);
 
   // Reject path traversal & symlink escape
   fs.symlinkSync(dir, path.join(dir, 'sym-skill'), 'dir');
   assert.equal(run({ INPUT_MODE: 'audit-skill', INPUT_CONFIG: '', INPUT_SKILL_DIR: '../outside' }).status, 2);
   assert.equal(run({ INPUT_MODE: 'audit-skill', INPUT_CONFIG: '', INPUT_SKILL_DIR: 'sym-skill' }).status, 2);
   assert.equal(run({ INPUT_MODE: 'audit-skill', INPUT_CONFIG: '', INPUT_SKILL_DIR: 'my-skill', INPUT_COMMAND: '["node"]' }).status, 2);
+  assert.equal(run({ INPUT_MODE: 'audit-skill', INPUT_CONFIG: '', INPUT_SKILL_DIR: 'my-skill', INPUT_PR_COMMENT_FILE: '../evil.md' }).status, 2);
 });

@@ -381,6 +381,7 @@ export function inspectArgumentsForNetwork(
 ): NetworkViolation | null {
   if (policy.enabled === false) return null;
 
+  const blockAllOutbound = policy.blockAllOutbound === true;
   const blockPrivateIps = policy.blockPrivateIps !== false;
   const blockNonHttp = policy.blockNonHttp !== false;
   const allowedDomains = (policy.allowedDomains ?? []).filter((d) => d.trim().length > 0);
@@ -401,6 +402,15 @@ export function inspectArgumentsForNetwork(
           };
         }
         continue;
+      }
+
+      if (blockAllOutbound) {
+        return {
+          rule: 'OUTBOUND_BLOCKED_ZERO_TRUST',
+          url: u.raw,
+          host: u.host,
+          reason: `All outbound network access is disabled by policy (blockAllOutbound=true); blocked "${u.raw}"`,
+        };
       }
 
       if (blockPrivateIps) {

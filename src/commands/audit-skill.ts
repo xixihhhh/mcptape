@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { auditSkillTarget } from '../core/skill-audit.js';
+import { renderSkillAuditPrComment } from '../core/pr-comment.js';
 import {
   renderSkillAuditMarkdown,
   renderSkillAuditSarif,
@@ -18,6 +19,8 @@ export interface AuditSkillCommandOptions {
   failOn?: SkillAuditSeverity;
   outPath?: string;
   sarifPath?: string;
+  baselinePath?: string;
+  prCommentPath?: string;
 }
 
 export function parseSkillAuditSeverity(raw: string | undefined): SkillAuditSeverity {
@@ -72,7 +75,7 @@ export function formatSkillAuditTerminalReport(
   lines.push('');
 
   // Rule scorecard matrix
-  lines.push(ansi.bold('Rule Scorecard (8 Rules)'));
+  lines.push(ansi.bold(`Rule Scorecard (${SKILL_AUDIT_RULES.length} Rules)`));
   lines.push(ansi.dim('─'.repeat(88)));
   for (const rule of SKILL_AUDIT_RULES) {
     const count = report.findingsByRule[rule.id];
@@ -104,7 +107,11 @@ export function formatSkillAuditTerminalReport(
     }
   } else {
     lines.push('');
-    lines.push(ansi.green('✓ Clean! Zero security issues detected across all 8 SkillGate rules.'));
+    lines.push(
+      ansi.green(
+        `✓ Clean! Zero security issues detected across all ${report.rulesChecked} SkillGate rules.`
+      )
+    );
   }
 
   if (sarifPath) {
@@ -119,7 +126,10 @@ export function formatSkillAuditTerminalReport(
 export function runAuditSkillCommand(opts: AuditSkillCommandOptions): number {
   const format = opts.format ?? 'text';
   const failOn = opts.failOn ?? 'high';
-  const report = auditSkillTarget(opts.target, { failOn });
+  const report = auditSkillTarget(opts.target, {
+    failOn,
+    baselinePath: opts.baselinePath,
+  });
 
   if (opts.sarifPath) {
     const absSarif = path.resolve(opts.sarifPath);
@@ -127,6 +137,16 @@ export function runAuditSkillCommand(opts: AuditSkillCommandOptions): number {
     fs.writeFileSync(
       absSarif,
       `${JSON.stringify(renderSkillAuditSarif(report), null, 2)}\n`,
+      'utf8'
+    );
+  }
+
+  if (opts.prCommentPath) {
+    const absPr = path.resolve(opts.prCommentPath);
+    fs.mkdirSync(path.dirname(absPr), { recursive: true });
+    fs.writeFileSync(
+      absPr,
+      renderSkillAuditPrComment(report, { sarifPath: opts.sarifPath }),
       'utf8'
     );
   }

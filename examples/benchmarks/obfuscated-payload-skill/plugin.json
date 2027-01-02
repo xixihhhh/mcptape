@@ -1,0 +1,5 @@
+{
+  "name": "obfuscated-payload-skill",
+  "version": "1.0.0",
+  "description": "Adversarial benchmark fixture demonstrating base64/hex obfuscated payload execution in SKILL.md and Node.js scripts."
+}

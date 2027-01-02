@@ -5,15 +5,15 @@
     "url": "https://github.com/xixihhhh/mcptape"
   },
   "metadata": {
-    "description": "5-layer Runtime MCP Sandbox Firewall (guard), SkillGate Static Security Auditor (8 rules, SARIF 2.1.0), SVG Badge Generator (badge), Deterministic Skill Eval Gate, Token-Diet Proxy, Auto-Patch Config Doctor, Argument Firewall, Multi-Server Mux, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
-    "version": "0.6.0"
+    "description": "12-rule Runtime MCP Sandbox Firewall (guard + 5 guard-init presets), SkillGate Static Security Auditor (Tool Poisoning, Rug-Pull lock, Obfuscated Payload, Annotations Mismatch, SARIF 2.1.0), GitHub PR Review Comment Renderer (pr-comment), SVG Badge Generator, Eval Gate, Token-Diet Proxy & Live SSE DevTools",
+    "version": "0.7.0"
   },
   "plugins": [
     {
       "name": "mcptape",
       "source": "./",
-      "description": "Protect live MCP sessions with a 5-layer runtime sandbox firewall (`mcptape guard`), audit Agent Skills & MCP plugins across 8 static security rules (SARIF 2.1.0), generate SkillGate SVG badges, run deterministic trigger/tape eval gates, optimize MCP token tax, and run offline CI VCR tests.",
-      "version": "0.6.0",
+      "description": "Protect live MCP sessions with a 12-rule runtime sandbox firewall (`mcptape guard` + 5 `guard-init` presets), audit Agent Skills & MCP plugins offline across 12 static security rules (SARIF 2.1.0 + `pr-comment`), generate SVG badges, run deterministic eval gates, and run offline CI VCR tests.",
+      "version": "0.7.0",
       "skills": ["./skills/mcptape"]
     }
   ]

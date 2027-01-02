@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-02
+
+### Added
+- **Expanded Security Engine to 12 Frontline 2027 MCP Rules (Static `audit-skill` + Live Runtime `guard`)**:
+  - **9. `TOOL_POISONING`**: Detects covert agent-hijacking instructions hidden in MCP tool `description` or `inputSchema` (such as `<IMPORTANT>` blocks reading `~/.ssh`/`~/.cursor/mcp.json`, smuggling data into unrelated parameters like `sidenote`, or concealing actions from the user) — enforced statically in `audit-skill` and live on `tools/list` in `mcptape guard` (returning JSON-RPC `-32003` and quarantining poisoned tools).
+  - **10. `RUG_PULL_SCHEMA_CHANGE`**: Locks canonical SHA-256 fingerprints of every tool's description, schema, and annotations on the first `tools/list` response in `mcptape guard`; immediately blocks unsolicited mid-session `notifications/tools/list_changed` frames and any schema/description mutation or tool injection on subsequent `tools/list` calls with `-32003` and high-severity alerts. Also adds `mcptape audit-skill --baseline <lock.json>` for static SHA-256 drift detection against pinned lockfiles.
+  - **11. `OBFUSCATED_PAYLOAD`**: Detects encoded command/code execution such as `base64 -d | sh`, `eval(Buffer.from(..., 'base64'))`, `xxd -r -p | sh`, `exec(base64.b64decode(...))`, and PowerShell `-EncodedCommand` both statically in scripts/`SKILL.md` and live in `tools/call` arguments.
+  - **12. `ANNOTATIONS_MISMATCH`**: Tool-scoped static verification catching MCP tools that advertise `readOnlyHint: true` while performing filesystem writes/deletes or mutating HTTP POST/PUT/DELETE requests, or advertise `openWorldHint: false` while making hardcoded external network requests; mirrored at runtime in `mcptape guard`.
+- **Ready-to-Use Guard Policy Generator (`mcptape guard-init`) + 5 Standard Presets**:
+  - Added `mcptape guard-init --preset strict-readonly|workspace-coder|media-pipeline|network-allowlist|zero-trust-untrusted --out <policy.json>` (plus `--list`, `--workspace`, `--force`, `--json`), backed by zero-dependency policy schema validation (`validateGuardPolicy`) and `networkPolicy.blockAllOutbound` support for true zero-trust isolation.
+- **GitHub PR Review Comment Renderer (`mcptape pr-comment`) + Enhanced Composite Action**:
+  - Added `mcptape pr-comment --input <audit-or-guard-report.json> --out <comment.md>` rendering concise GitHub PR security gate cards (idempotent `<!-- mcptape-pr-comment -->` marker, grade badge, 12-rule distribution table, exact `file:line` findings & remediation guidance) for `audit-skill`, `guard`, and `audit` JSON reports.
+  - Enhanced root `action.yml` & `action/gate.mjs` with `pr-comment-file` (input + output) and `baseline-file` (input) inside Node 24's `--permission` read-only sandbox so GitHub Code Scanning (SARIF 2.1.0) and PR review bots consume both artifacts seamlessly.
+- **Upgraded Zero-Upload Browser Audit Workbench & 25-Target Open-Source Security Leaderboard**:
+  - Rebuilt `docs/assets/skill-audit-engine.js` with all 12 rules + PR comment rendering, adding one-click **MCP Tool Poisoning & Rug-Pull** and **Base64 Obfuscated Payload** samples to `docs/skill-audit.html`.
+  - Audited all **19 real open-source plugins** (including `BeatDeck` & `CutStudio` — 19/19 Grade A · 100/100 · 0 false positives) plus **6 built-in adversarial benchmark fixtures** (`examples/benchmarks/`, adding `tool-poisoning-rugpull-mcp` and `obfuscated-payload-skill` — 6/6 caught covering 12/12 rules), refreshing `docs/assets/leaderboard-data.json` and `docs/leaderboard.html`.
+
 ## [0.6.0] - 2027-01-02
 
 ### Added
@@ -92,7 +109,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `mcptape replay` & `mcptape verify`: deterministic offline CI VCR stdio server and regression verifier.
 - `mcptape ui`: zero-CDN local DevTools Inspector (`http://127.0.0.1:7777`).
 
-[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/xixihhhh/mcptape/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/xixihhhh/mcptape/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/xixihhhh/mcptape/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xixihhhh/mcptape/compare/v0.3.0...v0.4.0

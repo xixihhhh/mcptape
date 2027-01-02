@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SkillGate Static Security Audit Workbench — mcptape v0.6.0</title>
-  <meta name="description" content="100% client-side, zero-upload static security auditor for Agent Skills (SKILL.md), plugin.json manifests, and MCP servers. Checks 8 high-impact rules with line highlights and 1-click SARIF 2.1.0 / Markdown export." />
-  <meta property="og:title" content="mcptape SkillGate — Zero-Upload Agent Skill &amp; MCP Static Security Auditor" />
-  <meta property="og:description" content="Audit SKILL.md, plugin.json, and MCP server code locally in your browser. Zero upload, 8 real-world rules, line-level highlights, and SARIF 2.1.0 export." />
+  <title>SkillGate Static Security Audit Workbench (12 Rules) — mcptape v0.7.0</title>
+  <meta name="description" content="100% client-side, zero-upload static security auditor for Agent Skills (SKILL.md), plugin.json manifests, and MCP servers. Checks 12 high-impact 2027 rules (including Tool Poisoning, Rug-Pull, Base64 obfuscation &amp; Annotations Mismatch) with line highlights and 1-click SARIF 2.1.0 / PR Comment / Markdown export." />
+  <meta property="og:title" content="mcptape SkillGate v0.7.0 — Zero-Upload 12-Rule Agent Skill &amp; MCP Auditor" />
+  <meta property="og:description" content="Audit SKILL.md, plugin.json, and MCP server code locally in your browser. Zero upload, 12 real-world rules, line-level highlights, PR comment &amp; SARIF 2.1.0 export." />
   <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
   <meta property="og:url" content="https://xixihhhh.github.io/mcptape/skill-audit.html" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -21,7 +21,7 @@
     "url": "https://xixihhhh.github.io/mcptape/skill-audit.html",
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "Any (Browser, 100% Client-Side)",
-    "softwareVersion": "0.6.0",
+    "softwareVersion": "0.7.0",
     "license": "https://opensource.org/licenses/MIT",
     "offers": {
       "@type": "Offer",
@@ -724,7 +724,7 @@
           <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>mcptape</span>
-        <span class="logo-ver">v0.6.0 · SKILLGATE</span>
+        <span class="logo-ver">v0.7.0 · SKILLGATE</span>
       </a>
       <div class="nav-right">
         <a href="./" data-i18n="navEn">Home (EN)</a>
@@ -746,21 +746,23 @@
         <div>
           <div class="spec-line">
             <span class="spec-dot"></span>
-            <span data-i18n="eyebrow">100% CLIENT-SIDE · ZERO UPLOAD · 8 STATIC SECURITY RULES</span>
+            <span data-i18n="eyebrow">100% CLIENT-SIDE · ZERO UPLOAD · 12 STATIC SECURITY RULES</span>
           </div>
           <h1 data-i18n="heroTitle">Browser <span class="amber">SkillGate</span> Security Auditor</h1>
           <p class="hero-lead" data-i18n="heroLead">
-            Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.
+            Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same 12-rule engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.
           </p>
         </div>
         <div class="zero-pill" data-i18n="zeroPill">
-          <strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 ready
+          <strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 &amp; PR Comment ready
         </div>
       </div>
 
       <div class="sample-bar">
         <span class="sample-label" data-i18n="samplesLabel">LOAD SAMPLE:</span>
         <button class="sample-btn danger-tone active" data-sample="trojan-skill" id="btnSampleTrojan" type="button">Trojan Source Malicious Skill</button>
+        <button class="sample-btn danger-tone" data-sample="tool-poisoning-mcp" id="btnSamplePoison" type="button">MCP Tool Poisoning &amp; Rug-Pull</button>
+        <button class="sample-btn danger-tone" data-sample="obfuscated-payload-skill" id="btnSampleObfuscated" type="button">Base64 Obfuscated Payload</button>
         <button class="sample-btn danger-tone" data-sample="ssrf-ipv6-drift" id="btnSampleSsrf" type="button">Weak IPv6 SSRF + Manifest Drift</button>
         <button class="sample-btn clean-tone" data-sample="clean-skill" id="btnSampleClean" type="button">Clean Production Skill</button>
         <label class="sample-btn" for="localFileInput" data-i18n="uploadLocal" style="cursor:pointer">+ Open Local File(s)</label>
@@ -833,6 +835,7 @@
           <div class="panel-actions">
             <button class="mini-btn primary" id="btnDownloadSarif" type="button" data-i18n="dlSarif">Download SARIF 2.1.0</button>
             <button class="mini-btn" id="btnCopySarif" type="button" data-i18n="copySarif">Copy SARIF</button>
+            <button class="mini-btn" id="btnCopyPr" type="button" data-i18n="copyPr">Copy PR Comment</button>
             <button class="mini-btn" id="btnDownloadMd" type="button" data-i18n="dlMd">Download Markdown</button>
             <button class="mini-btn" id="btnCopyMd" type="button" data-i18n="copyMd">Copy MD</button>
           </div>
@@ -844,12 +847,12 @@
     </section>
 
     <div class="cli-strip">
-      <span data-i18n="cliLabel">Run the exact same 8-rule audit in CI or locally:</span>
-      <code>mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif</code>
+      <span data-i18n="cliLabel">Run the exact same 12-rule audit in CI or locally:</span>
+      <code>mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif --pr-comment pr-comment.md</code>
     </div>
 
     <footer>
-      <span>mcptape v0.6.0 · SkillGate Zero-Upload Workbench · MIT License</span>
+      <span>mcptape v0.7.0 · SkillGate Zero-Upload Workbench · MIT License</span>
       <span>
         <a href="./leaderboard.html">Leaderboard</a> ·
         <a href="./">English Home</a> ·
@@ -876,10 +879,10 @@
           navZh: '中文首页',
           navAudit: 'Skill Audit',
           navBoard: 'Leaderboard',
-          eyebrow: '100% CLIENT-SIDE · ZERO UPLOAD · 8 STATIC SECURITY RULES',
+          eyebrow: '100% CLIENT-SIDE · ZERO UPLOAD · 12 STATIC SECURITY RULES',
           heroTitle: 'Browser <span class="amber">SkillGate</span> Security Auditor',
-          heroLead: 'Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.',
-          zeroPill: '<strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 ready',
+          heroLead: 'Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same 12-rule engine as <code>mcptape audit-skill</code> (including Tool Poisoning, Rug-Pull, Base64 obfuscation &amp; Annotations Mismatch). Zero bytes leave your device.',
+          zeroPill: '<strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 &amp; PR Comment ready',
           samplesLabel: 'LOAD SAMPLE:',
           uploadLocal: '+ Open Local File(s)',
           editorPanel: '01 // SKILL & PLUGIN FILES',
@@ -894,12 +897,14 @@
           kpiFiles: 'FILES / HITS',
           dlSarif: 'Download SARIF 2.1.0',
           copySarif: 'Copy SARIF',
+          copyPr: 'Copy PR Comment',
           dlMd: 'Download Markdown',
           copyMd: 'Copy MD',
-          cliLabel: 'Run the exact same 8-rule audit in CI or locally:',
-          cleanMsg: 'PASS — Zero security issues detected across all 8 SkillGate rules.',
+          cliLabel: 'Run the exact same 12-rule audit in CI or locally:',
+          cleanMsg: 'PASS — Zero security issues detected across all 12 SkillGate rules.',
           fixPrefix: 'Fix: ',
           copiedSarif: 'SARIF 2.1.0 copied',
+          copiedPr: 'GitHub PR Comment Markdown copied',
           copiedMd: 'Markdown copied',
           downloadedSarif: 'Downloaded skillgate.sarif',
           downloadedMd: 'Downloaded skillgate-report.md',
@@ -913,10 +918,10 @@
           navZh: '中文首页',
           navAudit: 'Skill 审计台',
           navBoard: '安全体检榜',
-          eyebrow: '100% 浏览器本地运行 · 零上传 · 8 大高危静态安全规则',
+          eyebrow: '100% 浏览器本地运行 · 零上传 · 12 大前沿静态安全规则',
           heroTitle: '零上传浏览器 <span class="amber">SkillGate</span> 安全审计台',
-          heroLead: '直接粘贴任意 SKILL.md、plugin.json、.claude-plugin 清单或 MCP Server 源码，在浏览器内存中实时跑与 <code>mcptape audit-skill</code> 完全一致的 8 大规则引擎，不发送任何数据到云端。',
-          zeroPill: '<strong>纯本地零上传</strong> · 0 网络请求 · 一键导出 SARIF 2.1.0',
+          heroLead: '直接粘贴任意 SKILL.md、plugin.json、.claude-plugin 清单或 MCP Server 源码，在浏览器内存中实时运行与 <code>mcptape audit-skill</code> 完全一致的 12 大规则引擎（新增 Tool Poisoning、Rug-Pull、Base64 混淆载荷与注解造假检测），零数据上传云端。',
+          zeroPill: '<strong>纯本地零上传</strong> · 0 网络请求 · 一键导出 SARIF 与 PR 评论',
           samplesLabel: '一键载入样本：',
           uploadLocal: '+ 本地选择文件',
           editorPanel: '01 // SKILL 与插件源码编辑',
@@ -924,19 +929,21 @@
           clearAll: '清空',
           removeFile: '删除当前文件',
           previewTitle: '风险行号实时高亮视窗',
-          reportPanel: '02 // 实时安全评分卡与规则矩阵',
+          reportPanel: '02 // 实时安全评分卡与 12 规则矩阵',
           kpiStatus: '门禁结论',
           kpiScore: '安全评分',
           kpiCritHigh: '严重 / 高危',
           kpiFiles: '文件 / 命中',
           dlSarif: '导出 SARIF 2.1.0',
           copySarif: '复制 SARIF',
+          copyPr: '复制 PR 评论',
           dlMd: '导出 Markdown',
           copyMd: '复制 MD',
-          cliLabel: '在本地终端或 CI 流水线运行完全相同的 8 大规则审计：',
-          cleanMsg: '通过 — 8 大 SkillGate 安全规则全部绿灯，未发现风险项。',
+          cliLabel: '在本地终端或 CI 流水线运行完全相同的 12 大规则审计：',
+          cleanMsg: '通过 — 12 大 SkillGate 安全规则全部绿灯，未发现风险项。',
           fixPrefix: '修复建议：',
           copiedSarif: '已复制 SARIF 2.1.0',
+          copiedPr: '已复制 GitHub PR 评审评论 Markdown',
           copiedMd: '已复制 Markdown 报告',
           downloadedSarif: '已下载 skillgate.sarif',
           downloadedMd: '已下载 skillgate-report.md',
@@ -1379,6 +1386,13 @@
         const text = JSON.stringify(SG.renderSkillAuditSarif(lastReport), null, 2) + '\n';
         try { await navigator.clipboard.writeText(text); } catch {}
         showExportToast(I18N[lang].copiedSarif);
+      });
+
+      document.getElementById('btnCopyPr').addEventListener('click', async () => {
+        if (!lastReport || typeof SG.renderSkillAuditPrComment !== 'function') return;
+        const text = SG.renderSkillAuditPrComment(lastReport);
+        try { await navigator.clipboard.writeText(text); } catch {}
+        showExportToast(I18N[lang].copiedPr);
       });
 
       document.getElementById('btnDownloadMd').addEventListener('click', () => {

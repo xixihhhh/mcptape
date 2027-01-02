@@ -1,8 +1,8 @@
 {
   "name": "mcptape",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "icon": "./.claude-plugin/icon.png",
-  "description": "5-layer runtime MCP sandbox firewall (`mcptape guard`), SkillGate 8-rule static security auditor (SARIF 2.1.0), SVG badge generator (`mcptape badge`), deterministic Skill eval gate (`eval-skill`), Token-Diet proxy, and offline CI VCR.",
+  "description": "12-rule runtime MCP sandbox firewall (`mcptape guard` + 5 `guard-init` presets), SkillGate static security auditor (Tool Poisoning, Rug-Pull SHA-256 lock, Base64 obfuscation, Annotations Mismatch, SARIF 2.1.0), GitHub PR review comment renderer (`pr-comment`), SVG badges, and offline CI VCR.",
   "author": {
     "name": "xixihhhh",
     "url": "https://github.com/xixihhhh"
@@ -13,8 +13,8 @@
   "skills": "./skills",
   "interface": {
     "displayName": "MCPTape",
-    "shortDescription": "Runtime MCP sandbox firewall, SkillGate 8-rule auditor & SVG security badges",
-    "longDescription": "Enforce a 5-layer runtime MCP sandbox firewall (path isolation, IPv6/IPv4-mapped SSRF blocking, response secret redaction, indirect prompt injection blocking, destructiveHint circuit breaker), audit Agent Skills offline across 8 rules (SARIF 2.1.0), generate SkillGate SVG badges, and run deterministic eval-skill checks.",
+    "shortDescription": "12-rule MCP firewall (Tool Poisoning & Rug-Pull), 5 guard presets & PR comment gate",
+    "longDescription": "Enforce a 12-rule runtime MCP sandbox firewall blocking Tool Poisoning, mid-session Rug-Pull schema mutations, Base64 obfuscated payloads, annotation lies, workspace escapes, IPv6/NAT64 SSRF, and response secret leaks; scaffold 5 guard-init presets, render GitHub PR review comments & SARIF 2.1.0, and audit Skills offline.",
     "developerName": "xixihhhh",
     "category": "Developer Tools",
     "websiteURL": "https://xixihhhh.github.io/mcptape/"

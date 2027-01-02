@@ -22,3 +22,24 @@ export {
 } from './response-guard.js';
 export { GuardEngine, loadGuardPolicy } from './engine.js';
 export { runGuardProxy, type GuardProxyOptions } from './proxy.js';
+export {
+  computeRuntimeToolFingerprint,
+  inspectToolsListForPoisoning,
+  diffLockedToolsForRugPull,
+  inspectArgumentsForObfuscatedPayload,
+  inspectCallAgainstToolAnnotations,
+  type ToolPoisoningHit,
+  type RugPullChange,
+  type ObfuscatedPayloadViolation,
+  type AnnotationsMismatchViolation,
+} from './tool-integrity.js';
+export {
+  GUARD_PRESETS,
+  GUARD_PRESET_NAMES,
+  parseGuardPresetName,
+  buildGuardPresetPolicy,
+  validateGuardPolicy,
+  type GuardPresetName,
+  type GuardPresetMeta,
+  type GuardPolicyValidationResult,
+} from './presets.js';

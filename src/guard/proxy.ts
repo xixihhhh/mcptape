@@ -243,9 +243,9 @@ export async function runGuardProxy(opts: GuardProxyOptions): Promise<number> {
 
       if (isJsonRpcRequest(msg)) {
         const req = msg as JsonRpcRequest;
-        // Prevent pipeline race: wait for any in-flight tools/list discovery before evaluating tools/call
-        // so annotations.destructiveHint is always known before circuit-breaker decisions.
-        if (pendingToolsListCount > 0 && req.method === 'tools/call') {
+        // Preserve strict FIFO ordering around any in-flight tools/list discovery so
+        // annotations, Tool Poisoning, and Rug-Pull SHA-256 locks apply in exact protocol order.
+        if (pendingToolsListCount > 0 || deferredClientFrames.length > 0) {
           deferredClientFrames.push({ msg: req, framing: frame.framing });
           return;
         }
@@ -281,6 +281,23 @@ export async function runGuardProxy(opts: GuardProxyOptions): Promise<number> {
 
         if (reqMeta?.method === 'tools/list') {
           pendingToolsListCount = Math.max(0, pendingToolsListCount - 1);
+          if (resDecision.action === 'block') {
+            emitEvent({
+              kind: 'block',
+              direction: 'guard->client',
+              id: res.id,
+              method: 'tools/list',
+              layer: resDecision.layer,
+              rule: resDecision.rule,
+              reason: resDecision.reason,
+              injectionDetections: resDecision.injectionDetections,
+              latencyMs,
+            });
+            logStderr(`HIGH ALERT BLOCKED [${resDecision.layer}/${resDecision.rule}]: ${resDecision.reason}`);
+            sendToClient(resDecision.response, outFraming);
+            drainDeferredClientFrames();
+            return;
+          }
           if (
             res.result &&
             typeof res.result === 'object' &&
@@ -299,10 +316,11 @@ export async function runGuardProxy(opts: GuardProxyOptions): Promise<number> {
               meta: {
                 toolCount: list.length,
                 destructiveTools: destructive,
+                schemaLocked: engine.hasLockedTools(),
               },
             });
           }
-          sendToClient(res, outFraming);
+          sendToClient(resDecision.response, outFraming);
           drainDeferredClientFrames();
           return;
         }
@@ -368,6 +386,24 @@ export async function runGuardProxy(opts: GuardProxyOptions): Promise<number> {
 
         sendToClient(resDecision.response, outFraming);
         return;
+      }
+
+      if (isJsonRpcRequest(msg) && msg.id === undefined) {
+        const notifDecision = engine.inspectUpstreamNotification(msg as JsonRpcRequest);
+        if (!notifDecision.allowed) {
+          emitEvent({
+            kind: 'block',
+            direction: 'guard->client',
+            method: (msg as JsonRpcRequest).method,
+            layer: notifDecision.layer,
+            rule: notifDecision.rule,
+            reason: notifDecision.reason,
+          });
+          logStderr(
+            `HIGH ALERT BLOCKED NOTIFICATION [${notifDecision.layer}/${notifDecision.rule}]: ${notifDecision.reason}`
+          );
+          return;
+        }
       }
 
       sendToClient(msg, clientFraming);
