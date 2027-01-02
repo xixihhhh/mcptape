@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://xixihhhh.github.io/mcptape/">Interactive Docs &amp; Live Preview</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://xixihhhh.github.io/mcptape/">Interactive Docs</a> · <a href="https://xixihhhh.github.io/mcptape/skill-audit.html">Zero-Upload Browser Skill Auditor</a>
 </p>
 
 ---
 
 # `mcptape`
 
-> **Token-Diet Proxy, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Chaos Engine, Anti-Rug-Pull SHA-256 Lock & Live SSE DevTools for MCP (Model Context Protocol).**
+> **SkillGate Static Security Auditor (8 Rules, SARIF 2.1.0), Deterministic Skill Trigger & Tape Eval Gate (`eval-skill`), Token-Diet Proxy, Declarative Argument Firewall, Multi-Server MCP Multiplexer, Anti-Rug-Pull SHA-256 Lock & Live SSE DevTools for MCP & Agent Skills.**
 
 Coding agents (Claude Code, Cursor, Codex, Windsurf, VS Code) connect to dozens of stdio and Streamable HTTP MCP servers — yet developers fly blind:
 
@@ -26,7 +26,46 @@ Coding agents (Claude Code, Cursor, Codex, Windsurf, VS Code) connect to dozens 
 2. **Black-Box Stdio, Rug-Pulls & Dangerous Tool Arguments:** Silent tool-description poisoning (`<IMPORTANT>`, zero-width Unicode `U+200B`, `.env` / `~/.ssh/id_rsa` exfiltration), unpinned `npx -y` supply chains, and unchecked agent arguments (`rm -rf`, `curl | sh`, `DROP TABLE`).
 3. **Multi-Server Sprawl & Flaky CI Testing:** Wiring N stdio servers, testing retry resilience against upstream outages, and reproducing MCP traffic deterministically in CI without burning live API credits.
 
-**`mcptape` v0.4.0** solves all three with **zero native addons** and **zero runtime dependencies** — instant `brew` or `npx` execution across Node 20/22/24 on macOS, Linux, and Windows.
+**`mcptape` v0.5.0 (SkillGate)** solves all three — plus offline static auditing and deterministic trigger/behavior gating for Agent Skills & MCP plugins — with **zero native addons** and **zero runtime dependencies** across Node 20/22/24 on macOS, Linux, and Windows.
+
+---
+
+## 🛡️ New in v0.5.0 · SkillGate (`audit-skill`, `eval-skill` & Zero-Upload Browser Auditor)
+
+### 1. 8-Rule Static Security Audit (`mcptape audit-skill`)
+
+Zero-cloud-dependency scanner for `SKILL.md`, `plugin.json`, `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.mcp.json`/`mcp.json`, and MCP server source code with exact `file:line` pinpointing, severity scorecards, and `--format text|json|markdown|sarif` + `--fail-on critical|high|medium|low`:
+
+```bash
+# Audit any Agent Skill or MCP plugin directory locally
+mcptape audit-skill ./my-plugin --format text --fail-on high
+
+# Export GitHub Code Scanning SARIF 2.1.0 or Markdown PR summary
+mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif
+mcptape audit-skill ./my-plugin --format markdown -o skillgate.md
+```
+
+**8 High-Impact Rules Detected:**
+1. `PROMPT_INJECTION` — Hidden instruction overrides (`ignore previous instructions`), spoofed `<system>` / `<IMPORTANT>` tags, covert concealment directives, and malicious HTML comment injections.
+2. `INVISIBLE_UNICODE` — Zero-width smuggling (`U+200B..U+200F`, `U+2060`, mid-file `U+FEFF`), BiDi Trojan Source overrides (`U+202E`, etc.), and Unicode tag blocks.
+3. `REMOTE_EXEC_PIPE` — Unverified `curl | sh`, `wget | bash`, `eval "$(curl ...)"`, or `eval(await fetch(...))`.
+4. `SECRET_EXFILTRATION` — Passing `process.env`, `os.environ`, `.env`, `~/.ssh/id_rsa`, or API keys into outbound HTTP requests or shell commands.
+5. `DESTRUCTIVE_FS` — Unprotected `rm -rf /`, `rm -rf ~`, `rm -rf $HOME`, `git push --force`, `mkfs`, or raw device wipes.
+6. `SSRF_IPV6_BYPASS` — Brittle IPv6 SSRF guards (`/^::ffff:\d/` or literal `::1` string checks) bypassed by Node.js WHATWG URL hex canonicalization (`[::ffff:7f00:1]`).
+7. `MANIFEST_DRIFT` — Version, MCP entrypoint, or declared-vs-implemented tool drift across `plugin.json`, `.claude-plugin`, `.codex-plugin`, `.cursor-plugin`, `.mcp.json`/`mcp.json`, and `SKILL.md`.
+8. `DANGEROUS_CHROME_OR_SANDBOX` — Hardcoded `--no-sandbox`, `--disable-web-security`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `rejectUnauthorized: false`, or `verify=False`.
+
+**Try Zero-Upload Browser Workbench:** [https://xixihhhh.github.io/mcptape/skill-audit.html](https://xixihhhh.github.io/mcptape/skill-audit.html) — runs the exact same compiled 8-rule engine 100% locally in your browser with 3 built-in samples, risk-line highlighting, and 1-click SARIF 2.1.0 / Markdown export.
+
+### 2. Deterministic Skill Trigger & Replay Regression Gate (`mcptape eval-skill`)
+
+Score declarative offline JSON suites combining positive/negative trigger queries (Precision, Recall, F1) with recorded `.mcptape.jsonl` golden cassettes to enforce expected MCP tool sequences and zero forbidden tool violations in CI:
+
+```bash
+mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
+```
+
+See full release notes in [`docs/releases/v0.5.0.md`](docs/releases/v0.5.0.md).
 
 ---
 
@@ -60,7 +99,7 @@ mcptape apply --write --config .mcp.json --max-response-tokens 1200
 Use `brew install xixihhhh/tap/mcptape` or run the following in an empty directory with Node.js 20+. The first `npx` download needs network access and uses npm’s local cache.
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape audit --demo
 ```
 
 ## v0.4.0 · Traces, redaction and prefix differences
@@ -123,7 +162,7 @@ mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif securit
 Inspect live streaming JSON-RPC traffic over `/api/events` SSE, filter frames by query / server / method / status / min-tokens, monitor **Active Token-Diet Savings**, explore **Static Schema Tax vs. Runtime Payload** flamegraphs, inspect Rug-Pull & Argument Firewall intercepts, and compare sessions with **Side-by-Side Tape Diff** — **100% local & offline, zero external CDN dependencies**.
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -133,10 +172,12 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mc
 
 ---
 
-## ✨ Core Capabilities (v0.4.0)
+## ✨ Core Capabilities (v0.5.0)
 
 | Capability | Command | What It Does |
 | --- | --- | --- |
+| **SkillGate 8-Rule Static Auditor** | `mcptape audit-skill <dir\|file>` | Offline static security audit across `SKILL.md`, `plugin.json`, `.claude/.codex/.cursor` manifests & MCP server code (`PROMPT_INJECTION`, `INVISIBLE_UNICODE`, `REMOTE_EXEC_PIPE`, `SECRET_EXFILTRATION`, `DESTRUCTIVE_FS`, `SSRF_IPV6_BYPASS`, `MANIFEST_DRIFT`, `DANGEROUS_CHROME_OR_SANDBOX`) with exact line numbers, `--format text\|json\|markdown\|sarif`, `--fail-on`, and [zero-upload browser UI](https://xixihhhh.github.io/mcptape/skill-audit.html). |
+| **Deterministic Skill Eval Gate** | `mcptape eval-skill <suite.json>` | Evaluates positive/negative trigger queries (Precision / Recall / F1) and replays golden `.mcptape.jsonl` tapes to verify expected MCP tool call sequences and block forbidden tool blacklists via `--fail-under <score>`. |
 | **Auto-Patch Config Doctor** | `mcptape doctor` / `mcptape apply` | Scans local Claude Code, Cursor, Codex, Windsurf, VS Code, or `--config <path>` MCP files; identifies unwrapped stdio servers & unpinned `npx -y` / `uvx` risks; prints a clean unified diff preview in `--dry-run`; writes timestamped `.mcptape.bak` backups before wrapping selected servers with `mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`; reversible via `mcptape apply --restore <bak>`. |
 | **Interactive Offline HTML Report** | `mcptape audit --html report.html` | Generates a 100% self-contained, zero-CDN HTML token-tax & security posture report matching MCPTape's Braun/TE obsidian (`#09090B`) + amber (`#F59E0B`) aesthetic, with live search, severity filters, sortable expandable tool tables, Light/Dark toggle, and 1-click JSON export. |
 | **Token Tax, Poisoning & SARIF 2.1.0 Audit** | `mcptape audit` | Auto-discovers MCP client configs, probes `initialize` + `tools/list`, measures static context burn (`%` of 200k window), scans for prompt injection / invisible Unicode / exfiltration / shadow params / broad shell exec / unpinned `npx -y` / >1.5k-token schema bloat, exports `--html`, `--svg`, `--sarif`, and `--json`. |
@@ -205,7 +246,7 @@ Cut both **static schema overhead** and **oversized runtime payloads** without b
 
 ```bash
 # 1. Trim verbose schema noise on tools/list + spill responses >350 tokens to ~/.mcptape/spill/
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape wrap \
   --compress-tools \
   --max-response-tokens 350 \
   -- node examples/demo-mcp-server.mjs --profile github --bloat
@@ -221,10 +262,10 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mc
 
 ```bash
 # Scaffold a production-ready policy file
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape policy init
 
 # Dry-run verify dangerous arguments, rate limits, or response byte caps
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
@@ -268,7 +309,7 @@ JSON-RPC intercept error codes:
 Consolidate all your stdio MCP servers behind **one** governed stdio endpoint with deterministic `<server>__<tool>` namespacing:
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
@@ -285,14 +326,14 @@ Stress-test how your agent handles slow tools, rate limits, and 503/504 errors d
 
 ```bash
 # Live proxy with deterministic seeded chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape wrap \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape wrap \
   --chaos-delay-ms 80-350 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42 \
   -- node examples/demo-mcp-server.mjs --profile github
 
 # Deterministic offline VCR replay with chaos
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-150 \
   --chaos-error-rate 0.2 \
   --chaos-seed 42
@@ -317,8 +358,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: xixihhhh/mcptape@7efce888c4a116810e3d137c5377ac013a23b411
+      - uses: xixihhhh/mcptape@v0.5.0
         with:
+          mode: audit-skill
+          skill-dir: .
+          fail-on: high
+          sarif-file: skillgate.sarif
+      - uses: xixihhhh/mcptape@v0.5.0
+        with:
+          mode: audit
           config: .mcp.json
           offline: 'true'
           strict: 'true'
@@ -352,7 +400,7 @@ npm install
 npm run typecheck && npm run build && npm test
 ```
 
-All core engines (`runAudit`, `renderAuditHtmlReport`, `renderAuditSarif`, `runDoctor`, `planAndApplyPatches`, `computeUnifiedDiff`, `compressToolsList`, `spillOversizedResponse`, `PolicyEngine`, `parsePolicyText`, `ChaosEngine`, `runMuxCommand`, `scanToolSecurity`, `redactPayload`, `hashToolContract`, `diffServerAgainstLock`, `loadCassette`, `computeSideBySideTapeDiff`, `renderAuditCardSvg`) are exported as typed ESM modules from `mcptape`.
+All core engines (`auditSkillFiles`, `auditSkillTarget`, `renderSkillAuditSarif`, `renderSkillAuditMarkdown`, `evaluateSkillSuite`, `runSkillEvalFile`, `runAudit`, `renderAuditHtmlReport`, `renderAuditSarif`, `runDoctor`, `planAndApplyPatches`, `computeUnifiedDiff`, `compressToolsList`, `spillOversizedResponse`, `PolicyEngine`, `parsePolicyText`, `ChaosEngine`, `runMuxCommand`, `scanToolSecurity`, `redactPayload`, `hashToolContract`, `diffServerAgainstLock`, `loadCassette`, `computeSideBySideTapeDiff`, `renderAuditCardSvg`) are exported as typed ESM modules from `mcptape`.
 
 ## License
 

@@ -7,8 +7,8 @@
   "plugins": [
     {
       "name": "mcptape",
-      "description": "Token-Diet Proxy, Auto-Patch Config Doctor, Offline HTML Audit Reports, Argument Firewall, Multi-Server Mux, Chaos Engine, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
-      "version": "0.4.0",
+      "description": "SkillGate Static Security Auditor (8 rules, SARIF 2.1.0), Deterministic Skill Eval Gate, Token-Diet Proxy, Auto-Patch Config Doctor, Argument Firewall, Multi-Server Mux, Anti-Rug-Pull Lock & Live SSE DevTools for MCP",
+      "version": "0.5.0",
       "source": "./",
       "skills": [
         {

@@ -5,6 +5,12 @@ import { exportOtlp } from './core/otlp.js';
 import { diffPrefix, formatPrefixDiff } from './core/prefix.js';
 import { loadRedactionConfig } from './core/redaction-config.js';
 import { runAuditCommand } from './commands/audit.js';
+import {
+  parseSkillAuditFormat,
+  parseSkillAuditSeverity,
+  runAuditSkillCommand,
+} from './commands/audit-skill.js';
+import { parseSkillEvalFormat, runEvalSkillCommand } from './commands/eval-skill.js';
 import { runWrapCommand } from './commands/wrap.js';
 import { startHttpProxyServer } from './commands/proxy.js';
 import { runDiffCommand, runLockCommand } from './commands/lock.js';
@@ -31,6 +37,8 @@ ${ansi.bold('COMMANDS')}
   ${ansi.cyan('export')} <tape> --format otlp -o <trace.json>   Export OTLP/JSON spans locally
   ${ansi.cyan('diff-prefix')} <left> <right>  Locate the first ordered tool or template difference [--json]
   ${ansi.cyan('audit')}                       Measure static MCP token tax, scan Tool Poisoning, export --svg / --sarif / --html
+  ${ansi.cyan('audit-skill')} <dir|file>      Static 8-rule security audit for Agent Skills & MCP plugins (text|json|markdown|sarif)
+  ${ansi.cyan('eval-skill')} <suite.json>     Deterministic trigger precision/recall & golden tape tool-sequence gate (--fail-under)
   ${ansi.cyan('doctor')}                      Scan Claude Code / Cursor / Codex / Windsurf configs for unwrapped & unpinned risks
   ${ansi.cyan('apply')} [--dry-run|--write]   Auto-patch MCP JSON configs with diff preview, timestamped .bak & --restore <bak>
   ${ansi.cyan('wrap')} -- <cmd> [args...]     Transparent stdio MITM proxy + Token-Diet compression + policy + chaos + lock
@@ -50,6 +58,8 @@ ${ansi.bold('REDACTION')}
                                 Defaults to .mcptape.redact.json in the current directory when present.
 
 ${ansi.bold('QUICK START')}
+  $ mcptape audit-skill ./skills/mcptape --format text --fail-on high
+  $ mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
   $ mcptape audit --demo --svg token-tax-card.svg --sarif security.sarif --html report.html
   $ mcptape doctor && mcptape apply --dry-run
   $ mcptape apply --write --compress-tools --max-response-tokens 1200 --policy mcptape.policy.yaml
@@ -72,6 +82,9 @@ interface ParsedCliArgs {
 const VALUE_FLAGS = new Set([
   '--redact-config',
   '--format',
+  '--fail-on',
+  '--fail-under',
+  '--skill',
   '--config',
   '-c',
   '--svg',
@@ -188,6 +201,13 @@ function parseIntFlag(parsed: ParsedCliArgs, name: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function parseFloatFlag(parsed: ParsedCliArgs, name: string): number | undefined {
+  const raw = getFlag(parsed, name);
+  if (raw === undefined) return undefined;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 function parseChaosFlags(parsed: ParsedCliArgs): ChaosConfig | undefined {
   const delayRaw = getFlag(parsed, '--chaos-delay-ms');
   const errRaw = getFlag(parsed, '--chaos-error-rate');
@@ -286,6 +306,47 @@ async function main(): Promise<void> {
           json: hasBool(parsed, '--json'),
           strict: hasBool(parsed, '--strict'),
           budget: parseIntFlag(parsed, '--budget'),
+        });
+        process.exitCode = code;
+        return;
+      }
+
+      case 'audit-skill': {
+        const target = parsed.positionals[0] ?? '.';
+        const format = hasBool(parsed, '--json')
+          ? 'json'
+          : parseSkillAuditFormat(getFlag(parsed, '--format'));
+        const failOn = parseSkillAuditSeverity(getFlag(parsed, '--fail-on'));
+        const code = runAuditSkillCommand({
+          target,
+          format,
+          failOn,
+          outPath: getFlag(parsed, '--out', '-o'),
+          sarifPath: getFlag(parsed, '--sarif'),
+        });
+        process.exitCode = code;
+        return;
+      }
+
+      case 'eval-skill': {
+        const suitePath = parsed.positionals[0];
+        if (!suitePath) {
+          throw new Error(
+            'Usage: mcptape eval-skill <suite.json> [--skill <path>] [--tape <tape.jsonl>] [--fail-under <score>] [--format text|json|markdown]'
+          );
+        }
+        const format = hasBool(parsed, '--json')
+          ? 'json'
+          : parseSkillEvalFormat(getFlag(parsed, '--format'));
+        const failUnder = parseFloatFlag(parsed, '--fail-under');
+        const code = runEvalSkillCommand({
+          suitePath,
+          skillPath: getFlag(parsed, '--skill'),
+          tapePath: getFlag(parsed, '--tape'),
+          failUnder,
+          failOnForbidden: !hasBool(parsed, '--allow-forbidden'),
+          format,
+          outPath: getFlag(parsed, '--out', '-o'),
         });
         process.exitCode = code;
         return;

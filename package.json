@@ -1,8 +1,8 @@
 {
   "name": "mcptape",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "mcpName": "io.github.xixihhhh/mcptape",
-  "description": "Record and replay MCP sessions, export OTLP traces, redact custom patterns, compare tool prefixes and enforce offline security checks.",
+  "description": "SkillGate static security auditor (8 rules, SARIF 2.1.0), deterministic Skill trigger/tape eval gate, MCP recorder/replayer, OTLP exporter, RE2 redactor and prefix diff engine.",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -23,6 +23,9 @@
     "policy-firewall",
     "chaos-testing",
     "sarif",
+    "skill-audit",
+    "skill-eval",
+    "agent-skills",
     "github-action",
     "testing",
     "cli"

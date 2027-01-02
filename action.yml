@@ -1,5 +1,5 @@
-name: 'mcptape — MCP Security, Token Tax & CI Contract Gate'
-description: 'Audit an explicit MCP config offline, compare recorded contracts or verify trusted servers.'
+name: 'mcptape — SkillGate Security Audit, MCP Token Tax & CI Contract Gate'
+description: 'Audit Agent Skills & MCP plugins with 8 static security rules (SARIF 2.1.0), check MCP configs offline, compare recorded contracts, or verify trusted servers.'
 author: 'xixihhhh'
 
 branding:
@@ -8,12 +8,21 @@ branding:
 
 inputs:
   mode:
-    description: 'Execution mode: audit, diff, or verify'
+    description: 'Execution mode: audit, audit-skill, diff, or verify'
     required: false
     default: 'audit'
   config:
-    description: 'Required audit input. One workspace-relative JSON or TOML file, up to 1 MiB.'
-    required: true
+    description: 'Required for audit mode. One workspace-relative JSON or TOML file, up to 1 MiB.'
+    required: false
+    default: ''
+  skill-dir:
+    description: 'Target directory or file inside the workspace for audit-skill mode (default ".")'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Minimum severity threshold for audit-skill mode: critical, high, medium, or low'
+    required: false
+    default: 'high'
   demo:
     description: 'Legacy input. For a static demo pass examples/demo-mcp.json as config.'
     required: false
@@ -83,6 +92,9 @@ outputs:
   risk-grade:
     description: 'Audit security risk grade (A-F)'
     value: ${{ steps.run-mcptape.outputs.risk-grade }}
+  skill-score:
+    description: 'SkillGate numeric score (0-100) for audit-skill mode'
+    value: ${{ steps.run-mcptape.outputs.skill-score }}
   total-findings:
     description: 'Total security and schema bloat findings'
     value: ${{ steps.run-mcptape.outputs.total-findings }}
@@ -96,7 +108,7 @@ runs:
         node-version: '24.22.3'
         package-manager-cache: false
 
-    - name: Check MCP configuration or contract
+    - name: Check MCP configuration, Agent Skill or contract
       id: run-mcptape
       shell: bash
       env:
@@ -104,6 +116,8 @@ runs:
         INPUT_ALLOW_EXECUTION: ${{ inputs.allow-execution }}
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_SKILL_DIR: ${{ inputs.skill-dir }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
         INPUT_DEMO: ${{ inputs.demo }}
         INPUT_OFFLINE: ${{ inputs.offline }}
         INPUT_STRICT: ${{ inputs.strict }}

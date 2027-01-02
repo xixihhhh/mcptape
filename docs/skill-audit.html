@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SkillGate Static Security Audit Workbench — mcptape v0.5.0</title>
+  <meta name="description" content="100% client-side, zero-upload static security auditor for Agent Skills (SKILL.md), plugin.json manifests, and MCP servers. Checks 8 high-impact rules with line highlights and 1-click SARIF 2.1.0 / Markdown export." />
+  <meta property="og:title" content="mcptape SkillGate — Zero-Upload Agent Skill &amp; MCP Static Security Auditor" />
+  <meta property="og:description" content="Audit SKILL.md, plugin.json, and MCP server code locally in your browser. Zero upload, 8 real-world rules, line-level highlights, and SARIF 2.1.0 export." />
+  <meta property="og:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
+  <meta property="og:url" content="https://xixihhhh.github.io/mcptape/skill-audit.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://xixihhhh.github.io/mcptape/assets/social-preview.png" />
+  <link rel="canonical" href="https://xixihhhh.github.io/mcptape/skill-audit.html" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2318181b'/%3E%3Cpath d='M4 16h7l3-8 4 16 3-8h7' stroke='%23ffb020' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "mcptape SkillGate Browser Audit Workbench",
+    "url": "https://xixihhhh.github.io/mcptape/skill-audit.html",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any (Browser, 100% Client-Side)",
+    "softwareVersion": "0.5.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #09090B;
+      --surface: #101012;
+      --elevated: #161619;
+      --hairline: #222226;
+      --hairline-hi: #34343B;
+      --ink: #FAFAFA;
+      --ink-2: #A1A1AA;
+      --ink-3: #71717A;
+      --amber: #F59E0B;
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-bd: rgba(245, 158, 11, 0.36);
+      --red: #EF4444;
+      --red-bg: rgba(239, 68, 68, 0.13);
+      --red-bd: rgba(239, 68, 68, 0.38);
+      --green: #22C55E;
+      --green-bg: rgba(34, 197, 94, 0.11);
+      --green-bd: rgba(34, 197, 94, 0.34);
+      --cta-bg: #FAFAFA;
+      --cta-fg: #09090B;
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --elevated: #F1EFE9;
+      --hairline: #E4E2DA;
+      --hairline-hi: #C8C4B8;
+      --ink: #0C0C0E;
+      --ink-2: #52525B;
+      --ink-3: #71717A;
+      --amber: #D97706;
+      --amber-bg: rgba(217, 119, 6, 0.1);
+      --amber-bd: rgba(217, 119, 6, 0.32);
+      --red: #DC2626;
+      --red-bg: rgba(220, 38, 38, 0.09);
+      --red-bd: rgba(220, 38, 38, 0.3);
+      --green: #16A34A;
+      --green-bg: rgba(22, 163, 74, 0.09);
+      --green-bd: rgba(22, 163, 74, 0.3);
+      --cta-bg: #0C0C0E;
+      --cta-fg: #FAFAFA;
+      --grid-line: rgba(12, 12, 14, 0.035);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: clip; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    @media (max-width: 600px) {
+      .container { padding: 0 14px; }
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .nav {
+      min-height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.025em;
+    }
+    .logo-ver {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+      padding-left: 10px;
+      border-left: 1px solid var(--hairline);
+    }
+    @media (max-width: 540px) {
+      .logo-ver { display: none; }
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+    .nav-right a:hover { color: var(--ink); }
+    .nav-right a.active-link {
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 10px;
+      border-left: 1px solid var(--hairline);
+    }
+    .ctrl-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { border-color: var(--ink-2); background: var(--elevated); }
+
+    /* Hero Banner */
+    .hero {
+      padding: 34px 0 24px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .spec-line {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--green);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .spec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+    h1 {
+      font-size: clamp(26px, 3.6vw, 40px);
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      margin-bottom: 10px;
+    }
+    h1 .amber { color: var(--amber); }
+    .hero-lead {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      max-width: 700px;
+    }
+    .zero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      padding: 7px 12px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--surface);
+      border-radius: 4px;
+    }
+    .zero-pill strong { color: var(--green); }
+
+    /* Sample Bar */
+    .sample-bar {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .sample-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-right: 4px;
+    }
+    .sample-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .sample-btn:hover { border-color: var(--amber); background: var(--elevated); }
+    .sample-btn.active {
+      border-color: var(--amber);
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+    .sample-btn.danger-tone:hover { border-color: var(--red); }
+    .sample-btn.clean-tone:hover { border-color: var(--green); }
+
+    /* Main Workbench Grid */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 20px;
+      padding: 22px 0 44px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .workbench { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--hairline-hi);
+      border-radius: 4px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--elevated);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--amber); }
+    .mini-btn.primary {
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      border-color: var(--cta-bg);
+    }
+    .mini-btn.primary:hover { opacity: 0.88; }
+    .mini-select {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    /* File Tabs */
+    .file-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 10px 0;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+      overflow-x: auto;
+    }
+    .file-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 7px 11px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .file-tab:hover { color: var(--ink); }
+    .file-tab.active {
+      background: var(--surface);
+      border-color: var(--hairline);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .tab-badge {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-bd);
+    }
+    .tab-badge.clean {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: var(--green-bd);
+    }
+
+    /* Filename + Editor */
+    .file-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--surface);
+    }
+    .file-path-input {
+      flex: 1 1 180px;
+      min-width: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 3px;
+      border: 1px solid var(--hairline-hi);
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .editor-area {
+      width: 100%;
+      min-height: 140px;
+      height: 152px;
+      resize: vertical;
+      border: none;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      outline: none;
+      display: block;
+    }
+    .editor-area:focus {
+      box-shadow: inset 0 0 0 1px var(--amber);
+    }
+
+    /* Line-Highlighted Preview */
+    .preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: var(--elevated);
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .code-view {
+      max-height: 360px;
+      overflow: auto;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .code-line {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      border-left: 3px solid transparent;
+      padding: 1px 10px 1px 0;
+    }
+    .code-line.sev-critical,
+    .code-line.sev-high {
+      background: var(--red-bg);
+      border-left-color: var(--red);
+    }
+    .code-line.sev-medium {
+      background: var(--amber-bg);
+      border-left-color: var(--amber);
+    }
+    .code-line.flash {
+      outline: 1px solid var(--amber);
+    }
+    .ln {
+      text-align: right;
+      padding-right: 10px;
+      color: var(--ink-3);
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .lc {
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-width: 0;
+    }
+    .line-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 2px;
+      background: var(--red);
+      color: #fff;
+      vertical-align: middle;
+    }
+    .line-tag.med {
+      background: var(--amber);
+      color: #09090B;
+    }
+
+    /* Scorecard KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi-box {
+      background: var(--surface);
+      padding: 12px 14px;
+      font-family: var(--mono);
+    }
+    .kpi-label {
+      font-size: 10px;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.pass { color: var(--green); }
+    .kpi-val.fail { color: var(--red); }
+    .kpi-val.warn { color: var(--amber); }
+
+    /* Rule Matrix */
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+    @media (max-width: 560px) {
+      .rule-grid { grid-template-columns: 1fr; }
+    }
+    .rule-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: none;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .rule-chip:hover { background: var(--elevated); }
+    .rule-chip.selected {
+      background: var(--amber-bg);
+      box-shadow: inset 2px 0 0 var(--amber);
+    }
+    .rule-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .rule-state {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 2px;
+    }
+    .rule-state.ok {
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-bd);
+    }
+    .rule-state.hit {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-bd);
+    }
+    .rule-state.med {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-bd);
+    }
+
+    /* Export Bar */
+    .export-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--elevated);
+    }
+    .export-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green);
+      min-height: 16px;
+    }
+
+    /* Findings List */
+    .findings-list {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+    .finding-card {
+      border: 1px solid var(--hairline);
+      border-left: 3px solid var(--red);
+      background: var(--bg);
+      border-radius: 3px;
+      padding: 11px 12px;
+      cursor: pointer;
+    }
+    .finding-card:hover { border-color: var(--hairline-hi); }
+    .finding-card.sev-medium { border-left-color: var(--amber); }
+    .finding-card.sev-low { border-left-color: var(--ink-3); }
+    .finding-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .sev-pill {
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .sev-pill.critical, .sev-pill.high {
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-bd);
+    }
+    .sev-pill.medium {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-bd);
+    }
+    .finding-loc {
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .finding-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .finding-msg {
+      font-size: 12.5px;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+    .finding-fix {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      padding-top: 6px;
+      border-top: 1px dashed var(--hairline);
+    }
+    .empty-clean {
+      padding: 26px 16px;
+      text-align: center;
+      border: 1px dashed var(--green-bd);
+      background: var(--green-bg);
+      border-radius: 4px;
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    /* CLI Equivalence Strip */
+    .cli-strip {
+      margin-bottom: 34px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .cli-strip code {
+      color: var(--amber);
+      word-break: break-all;
+    }
+
+    footer {
+      padding: 24px 0 44px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    footer a:hover { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="logo" id="homeLink" href="./">
+        <svg width="32" height="20" viewBox="0 0 44 28" aria-hidden="true">
+          <circle cx="11" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="11" cy="13" r="2.1" fill="currentColor"/>
+          <circle cx="33" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="33" cy="13" r="2.1" fill="currentColor"/>
+          <line x1="11" y1="21.5" x2="33" y2="21.5" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>mcptape</span>
+        <span class="logo-ver">v0.5.0 · SKILLGATE</span>
+      </a>
+      <div class="nav-right">
+        <a href="./" data-i18n="navEn">Home (EN)</a>
+        <a href="./zh.html" data-i18n="navZh">中文首页</a>
+        <a href="./skill-audit.html" class="active-link" data-i18n="navAudit">Skill Audit</a>
+        <a href="https://github.com/xixihhhh/mcptape">GitHub</a>
+        <div class="nav-controls">
+          <button class="ctrl-btn" id="themeToggle" type="button">LIGHT</button>
+          <button class="ctrl-btn" id="langToggle" type="button">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="spec-line">
+            <span class="spec-dot"></span>
+            <span data-i18n="eyebrow">100% CLIENT-SIDE · ZERO UPLOAD · 8 STATIC SECURITY RULES</span>
+          </div>
+          <h1 data-i18n="heroTitle">Browser <span class="amber">SkillGate</span> Security Auditor</h1>
+          <p class="hero-lead" data-i18n="heroLead">
+            Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.
+          </p>
+        </div>
+        <div class="zero-pill" data-i18n="zeroPill">
+          <strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 ready
+        </div>
+      </div>
+
+      <div class="sample-bar">
+        <span class="sample-label" data-i18n="samplesLabel">LOAD SAMPLE:</span>
+        <button class="sample-btn danger-tone active" data-sample="trojan-skill" id="btnSampleTrojan" type="button">Trojan Source Malicious Skill</button>
+        <button class="sample-btn danger-tone" data-sample="ssrf-ipv6-drift" id="btnSampleSsrf" type="button">Weak IPv6 SSRF + Manifest Drift</button>
+        <button class="sample-btn clean-tone" data-sample="clean-skill" id="btnSampleClean" type="button">Clean Production Skill</button>
+        <label class="sample-btn" for="localFileInput" data-i18n="uploadLocal" style="cursor:pointer">+ Open Local File(s)</label>
+        <input id="localFileInput" type="file" multiple style="display:none" accept=".md,.txt,.json,.yaml,.yml,.ts,.js,.mjs,.cjs,.py,.sh,.toml" />
+      </div>
+    </section>
+
+    <section class="workbench" aria-label="SkillGate Audit Workbench">
+      <!-- Left Column: Editor + Highlighted Code View -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="editorPanel">01 // SKILL &amp; PLUGIN FILES</span>
+          <div class="panel-actions">
+            <button class="mini-btn" id="btnAddFile" type="button" data-i18n="addFile">+ Add File</button>
+            <button class="mini-btn" id="btnClearAll" type="button" data-i18n="clearAll">Clear</button>
+            <select class="mini-select" id="failOnSelect" aria-label="Fail threshold">
+              <option value="critical">fail-on: critical</option>
+              <option value="high" selected>fail-on: high</option>
+              <option value="medium">fail-on: medium</option>
+              <option value="low">fail-on: low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="file-tabs" id="fileTabs" role="tablist"></div>
+
+        <div class="file-meta-bar">
+          <input class="file-path-input" id="filePathInput" type="text" aria-label="File path" placeholder="SKILL.md or plugin.json" />
+          <button class="mini-btn" id="btnRemoveFile" type="button" data-i18n="removeFile">Remove File</button>
+        </div>
+
+        <textarea class="editor-area" id="codeEditor" spellcheck="false" aria-label="Skill or plugin source editor"></textarea>
+
+        <div class="preview-head">
+          <span data-i18n="previewTitle">RISK-HIGHLIGHTED LINE VIEW</span>
+          <span id="previewMeta">0 lines</span>
+        </div>
+        <div class="code-view" id="codePreview"></div>
+      </div>
+
+      <!-- Right Column: Scorecard + 8-Rule Matrix + Export + Findings -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title" data-i18n="reportPanel">02 // LIVE SECURITY SCORECARD</span>
+          <span class="panel-title" id="filterIndicator" style="color:var(--amber)"></span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label" data-i18n="kpiStatus">STATUS</div>
+            <div class="kpi-val" id="kpiStatus">—</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label" data-i18n="kpiScore">SCORE</div>
+            <div class="kpi-val" id="kpiScore">—</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label" data-i18n="kpiCritHigh">CRIT / HIGH</div>
+            <div class="kpi-val" id="kpiCritHigh">0 / 0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label" data-i18n="kpiFiles">FILES / HITS</div>
+            <div class="kpi-val" id="kpiFiles">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="rule-grid" id="ruleMatrix"></div>
+
+        <div class="export-bar">
+          <div class="panel-actions">
+            <button class="mini-btn primary" id="btnDownloadSarif" type="button" data-i18n="dlSarif">Download SARIF 2.1.0</button>
+            <button class="mini-btn" id="btnCopySarif" type="button" data-i18n="copySarif">Copy SARIF</button>
+            <button class="mini-btn" id="btnDownloadMd" type="button" data-i18n="dlMd">Download Markdown</button>
+            <button class="mini-btn" id="btnCopyMd" type="button" data-i18n="copyMd">Copy MD</button>
+          </div>
+          <span class="export-status" id="exportStatus" role="status"></span>
+        </div>
+
+        <div class="findings-list" id="findingsList"></div>
+      </div>
+    </section>
+
+    <div class="cli-strip">
+      <span data-i18n="cliLabel">Run the exact same 8-rule audit in CI or locally:</span>
+      <code>mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif</code>
+    </div>
+
+    <footer>
+      <span>mcptape v0.5.0 · SkillGate Zero-Upload Workbench · MIT License</span>
+      <span>
+        <a href="./">English Home</a> ·
+        <a href="./zh.html">简体中文首页</a> ·
+        <a href="https://github.com/xixihhhh/mcptape">GitHub</a> ·
+        <a href="https://github.com/xixihhhh/mcptape/releases">Releases</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="assets/skill-audit-engine.js"></script>
+  <script>
+    (function () {
+      const SG = window.MCPTapeSkillGate;
+      if (!SG) {
+        document.getElementById('findingsList').innerHTML =
+          '<div class="empty-clean" style="color:var(--red);border-color:var(--red-bd);background:var(--red-bg)">Engine bundle assets/skill-audit-engine.js failed to load.</div>';
+        return;
+      }
+
+      const I18N = {
+        en: {
+          navEn: 'Home (EN)',
+          navZh: '中文首页',
+          navAudit: 'Skill Audit',
+          eyebrow: '100% CLIENT-SIDE · ZERO UPLOAD · 8 STATIC SECURITY RULES',
+          heroTitle: 'Browser <span class="amber">SkillGate</span> Security Auditor',
+          heroLead: 'Paste any SKILL.md, plugin.json, .claude-plugin manifest, or MCP server script — audited locally in browser memory using the exact same engine as <code>mcptape audit-skill</code>. Zero bytes leave your device.',
+          zeroPill: '<strong>LOCAL ONLY</strong> · 0 network calls · SARIF 2.1.0 ready',
+          samplesLabel: 'LOAD SAMPLE:',
+          uploadLocal: '+ Open Local File(s)',
+          editorPanel: '01 // SKILL & PLUGIN FILES',
+          addFile: '+ Add File',
+          clearAll: 'Clear',
+          removeFile: 'Remove File',
+          previewTitle: 'RISK-HIGHLIGHTED LINE VIEW',
+          reportPanel: '02 // LIVE SECURITY SCORECARD',
+          kpiStatus: 'STATUS',
+          kpiScore: 'SCORE',
+          kpiCritHigh: 'CRIT / HIGH',
+          kpiFiles: 'FILES / HITS',
+          dlSarif: 'Download SARIF 2.1.0',
+          copySarif: 'Copy SARIF',
+          dlMd: 'Download Markdown',
+          copyMd: 'Copy MD',
+          cliLabel: 'Run the exact same 8-rule audit in CI or locally:',
+          cleanMsg: 'PASS — Zero security issues detected across all 8 SkillGate rules.',
+          fixPrefix: 'Fix: ',
+          copiedSarif: 'SARIF 2.1.0 copied',
+          copiedMd: 'Markdown copied',
+          downloadedSarif: 'Downloaded skillgate.sarif',
+          downloadedMd: 'Downloaded skillgate-report.md',
+          linesUnit: 'lines',
+          hitsUnit: 'HITS',
+          passUnit: 'PASS',
+          filterPrefix: 'FILTER: ',
+        },
+        zh: {
+          navEn: 'English',
+          navZh: '中文首页',
+          navAudit: 'Skill 审计台',
+          eyebrow: '100% 浏览器本地运行 · 零上传 · 8 大高危静态安全规则',
+          heroTitle: '零上传浏览器 <span class="amber">SkillGate</span> 安全审计台',
+          heroLead: '直接粘贴任意 SKILL.md、plugin.json、.claude-plugin 清单或 MCP Server 源码，在浏览器内存中实时跑与 <code>mcptape audit-skill</code> 完全一致的 8 大规则引擎，不发送任何数据到云端。',
+          zeroPill: '<strong>纯本地零上传</strong> · 0 网络请求 · 一键导出 SARIF 2.1.0',
+          samplesLabel: '一键载入样本：',
+          uploadLocal: '+ 本地选择文件',
+          editorPanel: '01 // SKILL 与插件源码编辑',
+          addFile: '+ 新增文件',
+          clearAll: '清空',
+          removeFile: '删除当前文件',
+          previewTitle: '风险行号实时高亮视窗',
+          reportPanel: '02 // 实时安全评分卡与规则矩阵',
+          kpiStatus: '门禁结论',
+          kpiScore: '安全评分',
+          kpiCritHigh: '严重 / 高危',
+          kpiFiles: '文件 / 命中',
+          dlSarif: '导出 SARIF 2.1.0',
+          copySarif: '复制 SARIF',
+          dlMd: '导出 Markdown',
+          copyMd: '复制 MD',
+          cliLabel: '在本地终端或 CI 流水线运行完全相同的 8 大规则审计：',
+          cleanMsg: '通过 — 8 大 SkillGate 安全规则全部绿灯，未发现风险项。',
+          fixPrefix: '修复建议：',
+          copiedSarif: '已复制 SARIF 2.1.0',
+          copiedMd: '已复制 Markdown 报告',
+          downloadedSarif: '已下载 skillgate.sarif',
+          downloadedMd: '已下载 skillgate-report.md',
+          linesUnit: '行',
+          hitsUnit: '命中',
+          passUnit: '通过',
+          filterPrefix: '已筛选规则：',
+        },
+      };
+
+      let lang = 'en';
+      try {
+        const q = new URLSearchParams(window.location.search).get('lang');
+        if (q === 'zh' || q === 'en') lang = q;
+        else {
+          const saved = localStorage.getItem('mcptape-lang');
+          if (saved === 'zh' || saved === 'en') lang = saved;
+          else if ((navigator.language || '').toLowerCase().startsWith('zh')) lang = 'zh';
+        }
+      } catch {}
+
+      let files = [];
+      let activeIdx = 0;
+      let activeSampleId = 'trojan-skill';
+      let selectedRuleFilter = null;
+      let lastReport = null;
+
+      const fileTabsEl = document.getElementById('fileTabs');
+      const filePathInput = document.getElementById('filePathInput');
+      const codeEditor = document.getElementById('codeEditor');
+      const codePreview = document.getElementById('codePreview');
+      const previewMeta = document.getElementById('previewMeta');
+      const failOnSelect = document.getElementById('failOnSelect');
+      const ruleMatrixEl = document.getElementById('ruleMatrix');
+      const findingsListEl = document.getElementById('findingsList');
+      const filterIndicator = document.getElementById('filterIndicator');
+      const exportStatus = document.getElementById('exportStatus');
+
+      function escHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function visualizeInvisible(str) {
+        return str.replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, (ch) => {
+          const hex = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+          return '[' + hex + ']';
+        });
+      }
+
+      function loadSample(sampleId) {
+        const sample = SG.BUILTIN_AUDIT_SAMPLES.find((s) => s.id === sampleId);
+        if (!sample) return;
+        activeSampleId = sampleId;
+        selectedRuleFilter = null;
+        files = sample.files.map((f) => ({ path: f.path, content: f.content }));
+        activeIdx = 0;
+        document.querySelectorAll('[data-sample]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-sample') === sampleId);
+        });
+        syncEditorFromActive();
+        runAuditAndRender();
+      }
+
+      function syncEditorFromActive() {
+        const cur = files[activeIdx];
+        if (!cur) return;
+        filePathInput.value = cur.path;
+        codeEditor.value = cur.content;
+      }
+
+      function runAuditAndRender() {
+        const failOn = failOnSelect.value || 'high';
+        lastReport = SG.auditSkillFiles(files, { target: activeSampleId || 'browser-input', failOn });
+
+        // Update KPIs
+        const statusEl = document.getElementById('kpiStatus');
+        statusEl.textContent = lastReport.passed ? 'PASS' : 'FAIL';
+        statusEl.className = 'kpi-val ' + (lastReport.passed ? 'pass' : 'fail');
+
+        const scoreEl = document.getElementById('kpiScore');
+        scoreEl.textContent = lastReport.score + ' (' + lastReport.grade + ')';
+        scoreEl.className =
+          'kpi-val ' + (lastReport.score >= 90 ? 'pass' : lastReport.score >= 60 ? 'warn' : 'fail');
+
+        const chEl = document.getElementById('kpiCritHigh');
+        const crit = lastReport.findingsBySeverity.critical;
+        const high = lastReport.findingsBySeverity.high;
+        chEl.textContent = crit + ' / ' + high;
+        chEl.className = 'kpi-val ' + (crit + high > 0 ? 'fail' : 'pass');
+
+        document.getElementById('kpiFiles').textContent =
+          lastReport.filesScanned + ' / ' + lastReport.findings.length;
+
+        renderTabs();
+        renderPreview();
+        renderRuleMatrix();
+        renderFindings();
+      }
+
+      function renderTabs() {
+        const countsByFile = new Map();
+        for (const f of lastReport.findings) {
+          countsByFile.set(f.file, (countsByFile.get(f.file) || 0) + 1);
+        }
+        fileTabsEl.innerHTML = files
+          .map((f, idx) => {
+            const norm = f.path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+            const cnt = countsByFile.get(norm) || 0;
+            return (
+              '<button type="button" role="tab" class="file-tab' +
+              (idx === activeIdx ? ' active' : '') +
+              '" data-tab="' +
+              idx +
+              '">' +
+              '<span>' +
+              escHtml(f.path || 'untitled') +
+              '</span>' +
+              '<span class="tab-badge' +
+              (cnt === 0 ? ' clean' : '') +
+              '">' +
+              cnt +
+              '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+
+        fileTabsEl.querySelectorAll('[data-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeIdx = Number(btn.getAttribute('data-tab'));
+            syncEditorFromActive();
+            renderTabs();
+            renderPreview();
+          });
+        });
+      }
+
+      function renderPreview(flashLine) {
+        const cur = files[activeIdx];
+        if (!cur) {
+          codePreview.innerHTML = '';
+          previewMeta.textContent = '0 ' + I18N[lang].linesUnit;
+          return;
+        }
+        const norm = cur.path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+        const lineFindings = new Map();
+        for (const f of lastReport.findings) {
+          if (f.file !== norm) continue;
+          const arr = lineFindings.get(f.line) || [];
+          arr.push(f);
+          lineFindings.set(f.line, arr);
+        }
+        const lines = cur.content.split(/\r?\n/);
+        previewMeta.textContent = lines.length + ' ' + I18N[lang].linesUnit + ' · ' + norm;
+
+        codePreview.innerHTML = lines
+          .map((line, i) => {
+            const ln = i + 1;
+            const hits = lineFindings.get(ln) || [];
+            let sevClass = '';
+            if (hits.some((h) => h.severity === 'critical' || h.severity === 'high')) sevClass = ' sev-high';
+            else if (hits.some((h) => h.severity === 'medium')) sevClass = ' sev-medium';
+            const tags = hits
+              .map(
+                (h) =>
+                  '<span class="line-tag' +
+                  (h.severity === 'medium' ? ' med' : '') +
+                  '">' +
+                  escHtml(h.ruleId) +
+                  '</span>'
+              )
+              .join('');
+            const vis = visualizeInvisible(line);
+            return (
+              '<div class="code-line' +
+              sevClass +
+              (flashLine === ln ? ' flash' : '') +
+              '" data-line="' +
+              ln +
+              '">' +
+              '<span class="ln">' +
+              ln +
+              '</span>' +
+              '<span class="lc">' +
+              (vis.length ? escHtml(vis) : ' ') +
+              tags +
+              '</span>' +
+              '</div>'
+            );
+          })
+          .join('');
+
+        if (flashLine) {
+          const targetRow = codePreview.querySelector('[data-line="' + flashLine + '"]');
+          if (targetRow) targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      function renderRuleMatrix() {
+        const dict = I18N[lang];
+        filterIndicator.textContent = selectedRuleFilter ? dict.filterPrefix + selectedRuleFilter : '';
+        ruleMatrixEl.innerHTML = SG.SKILL_AUDIT_RULES.map((rule) => {
+          const cnt = lastReport.findingsByRule[rule.id] || 0;
+          const stateCls =
+            cnt === 0 ? 'ok' : rule.defaultSeverity === 'medium' ? 'med' : 'hit';
+          const stateTxt = cnt === 0 ? dict.passUnit : cnt + ' ' + dict.hitsUnit;
+          return (
+            '<button type="button" class="rule-chip' +
+            (selectedRuleFilter === rule.id ? ' selected' : '') +
+            '" data-rule="' +
+            rule.id +
+            '" title="' +
+            escHtml(rule.description) +
+            '">' +
+            '<span class="rule-name">' +
+            rule.id +
+            '</span>' +
+            '<span class="rule-state ' +
+            stateCls +
+            '">' +
+            stateTxt +
+            '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        ruleMatrixEl.querySelectorAll('[data-rule]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const rid = btn.getAttribute('data-rule');
+            selectedRuleFilter = selectedRuleFilter === rid ? null : rid;
+            renderRuleMatrix();
+            renderFindings();
+          });
+        });
+      }
+
+      function renderFindings() {
+        const dict = I18N[lang];
+        const list = selectedRuleFilter
+          ? lastReport.findings.filter((f) => f.ruleId === selectedRuleFilter)
+          : lastReport.findings;
+
+        if (list.length === 0) {
+          findingsListEl.innerHTML = '<div class="empty-clean">' + escHtml(dict.cleanMsg) + '</div>';
+          return;
+        }
+
+        findingsListEl.innerHTML = list
+          .map(
+            (f, idx) =>
+              '<div class="finding-card sev-' +
+              f.severity +
+              '" data-finding-idx="' +
+              idx +
+              '" data-file="' +
+              escHtml(f.file) +
+              '" data-line="' +
+              f.line +
+              '">' +
+              '<div class="finding-top">' +
+              '<span><span class="sev-pill ' +
+              f.severity +
+              '">' +
+              f.severity +
+              '</span> <strong>' +
+              escHtml(f.ruleId) +
+              '</strong></span>' +
+              '<span class="finding-loc">' +
+              escHtml(f.file) +
+              ':' +
+              f.line +
+              '</span>' +
+              '</div>' +
+              '<div class="finding-title">' +
+              escHtml(f.title) +
+              '</div>' +
+              '<div class="finding-msg">' +
+              escHtml(f.message) +
+              '</div>' +
+              '<div class="finding-fix">' +
+              escHtml(dict.fixPrefix + f.remediation) +
+              '</div>' +
+              '</div>'
+          )
+          .join('');
+
+        findingsListEl.querySelectorAll('.finding-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const targetFile = card.getAttribute('data-file');
+            const targetLine = Number(card.getAttribute('data-line'));
+            const foundIdx = files.findIndex(
+              (f) => f.path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '') === targetFile
+            );
+            if (foundIdx !== -1) {
+              activeIdx = foundIdx;
+              syncEditorFromActive();
+              renderTabs();
+            }
+            renderPreview(targetLine);
+          });
+        });
+      }
+
+      function showExportToast(msg) {
+        exportStatus.textContent = msg;
+        clearTimeout(showExportToast._t);
+        showExportToast._t = setTimeout(() => {
+          exportStatus.textContent = '';
+        }, 2200);
+      }
+
+      function triggerDownload(filename, mime, text) {
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function applyLanguage(nextLang) {
+        lang = nextLang === 'zh' ? 'zh' : 'en';
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        document.getElementById('langToggle').textContent = lang === 'en' ? '中文' : 'EN';
+        document.getElementById('homeLink').setAttribute('href', lang === 'zh' ? './zh.html' : './');
+
+        const dict = I18N[lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (dict[k]) el.innerHTML = dict[k];
+        });
+
+        for (const s of SG.BUILTIN_AUDIT_SAMPLES) {
+          const btn = document.querySelector('[data-sample="' + s.id + '"]');
+          if (btn) btn.textContent = lang === 'zh' ? s.nameZh : s.nameEn;
+        }
+        if (lastReport) {
+          renderPreview();
+          renderRuleMatrix();
+          renderFindings();
+        }
+      }
+
+      // Bindings
+      document.querySelectorAll('[data-sample]').forEach((btn) => {
+        btn.addEventListener('click', () => loadSample(btn.getAttribute('data-sample')));
+      });
+
+      codeEditor.addEventListener('input', () => {
+        if (!files[activeIdx]) return;
+        activeSampleId = 'custom-paste';
+        files[activeIdx].content = codeEditor.value;
+        document.querySelectorAll('[data-sample]').forEach((b) => b.classList.remove('active'));
+        runAuditAndRender();
+      });
+
+      filePathInput.addEventListener('input', () => {
+        if (!files[activeIdx]) return;
+        files[activeIdx].path = filePathInput.value.trim() || 'SKILL.md';
+        runAuditAndRender();
+      });
+
+      failOnSelect.addEventListener('change', runAuditAndRender);
+
+      document.getElementById('btnAddFile').addEventListener('click', () => {
+        const candidates = ['plugin.json', '.claude-plugin/plugin.json', 'mcp/server.ts', 'SKILL.md'];
+        const existing = new Set(files.map((f) => f.path));
+        const nextName =
+          candidates.find((c) => !existing.has(c)) || 'file-' + (files.length + 1) + '.txt';
+        files.push({ path: nextName, content: '' });
+        activeIdx = files.length - 1;
+        syncEditorFromActive();
+        runAuditAndRender();
+      });
+
+      document.getElementById('btnRemoveFile').addEventListener('click', () => {
+        if (files.length <= 1) {
+          files[0].content = '';
+          syncEditorFromActive();
+          runAuditAndRender();
+          return;
+        }
+        files.splice(activeIdx, 1);
+        activeIdx = Math.max(0, activeIdx - 1);
+        syncEditorFromActive();
+        runAuditAndRender();
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => {
+        activeSampleId = 'custom-paste';
+        selectedRuleFilter = null;
+        files = [{ path: 'SKILL.md', content: '' }];
+        activeIdx = 0;
+        document.querySelectorAll('[data-sample]').forEach((b) => b.classList.remove('active'));
+        syncEditorFromActive();
+        runAuditAndRender();
+      });
+
+      document.getElementById('localFileInput').addEventListener('change', (ev) => {
+        const list = Array.from(ev.target.files || []);
+        if (list.length === 0) return;
+        Promise.all(
+          list.map(
+            (file) =>
+              new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () =>
+                  resolve({ path: file.name, content: String(reader.result || '') });
+                reader.readAsText(file);
+              })
+          )
+        ).then((loaded) => {
+          activeSampleId = 'local-files';
+          selectedRuleFilter = null;
+          files = loaded;
+          activeIdx = 0;
+          document.querySelectorAll('[data-sample]').forEach((b) => b.classList.remove('active'));
+          syncEditorFromActive();
+          runAuditAndRender();
+          ev.target.value = '';
+        });
+      });
+
+      document.getElementById('btnDownloadSarif').addEventListener('click', () => {
+        if (!lastReport) return;
+        const text = JSON.stringify(SG.renderSkillAuditSarif(lastReport), null, 2) + '\n';
+        triggerDownload('skillgate.sarif', 'application/sarif+json', text);
+        showExportToast(I18N[lang].downloadedSarif);
+      });
+
+      document.getElementById('btnCopySarif').addEventListener('click', async () => {
+        if (!lastReport) return;
+        const text = JSON.stringify(SG.renderSkillAuditSarif(lastReport), null, 2) + '\n';
+        try { await navigator.clipboard.writeText(text); } catch {}
+        showExportToast(I18N[lang].copiedSarif);
+      });
+
+      document.getElementById('btnDownloadMd').addEventListener('click', () => {
+        if (!lastReport) return;
+        const text = SG.renderSkillAuditMarkdown(lastReport);
+        triggerDownload('skillgate-report.md', 'text/markdown;charset=utf-8', text);
+        showExportToast(I18N[lang].downloadedMd);
+      });
+
+      document.getElementById('btnCopyMd').addEventListener('click', async () => {
+        if (!lastReport) return;
+        const text = SG.renderSkillAuditMarkdown(lastReport);
+        try { await navigator.clipboard.writeText(text); } catch {}
+        showExportToast(I18N[lang].copiedMd);
+      });
+
+      const themeBtn = document.getElementById('themeToggle');
+      themeBtn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        themeBtn.textContent = next === 'dark' ? 'LIGHT' : 'DARK';
+      });
+
+      document.getElementById('langToggle').addEventListener('click', () => {
+        const next = lang === 'en' ? 'zh' : 'en';
+        try { localStorage.setItem('mcptape-lang', next); } catch {}
+        applyLanguage(next);
+      });
+
+      // Boot
+      loadSample('trojan-skill');
+      applyLanguage(lang);
+    })();
+  </script>
+</body>
+</html>

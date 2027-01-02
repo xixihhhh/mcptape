@@ -43,10 +43,15 @@ jobs:
       - name: Run unit & E2E tests
         run: npm test
 
-      - name: CLI smoke test (audit + SARIF + policy + lock + diff)
+      - name: CLI smoke test (audit-skill + eval-skill + audit + SARIF + policy + lock + diff)
         shell: bash
         run: |
           node dist/cli.js --version
+          node dist/cli.js audit-skill ./skills/mcptape --format sarif --fail-on high -o ./smoke-skill.sarif
+          test -s ./smoke-skill.sarif
+          node dist/cli.js eval-skill examples/skill-eval-suite.json --fail-under 90 --format json > ./smoke-eval.json
+          node -e 'const assert = require("node:assert/strict"); const r=require("./smoke-eval.json"); assert.equal(r.passed,true); assert.equal(r.metrics.forbiddenToolViolations,0);'
+          rm -f ./smoke-skill.sarif ./smoke-eval.json
           node dist/cli.js export examples/trace-demo.jsonl --format otlp --redact-config examples/redact.json -o trace.otlp.json
           node dist/cli.js diff-prefix examples/prefix-a.jsonl examples/prefix-newline.jsonl --json > prefix.json
           node -e 'const assert = require("node:assert/strict"); const r=require("./prefix.json"); assert.equal(r.first.kind,"newline"); assert.equal(r.billing.usdDelta,null); assert.equal(require("./trace.otlp.json").resourceSpans[0].scopeSpans[0].spans.length,4);'
@@ -82,6 +87,28 @@ jobs:
           test -s ./action-smoke.sarif
           test -s ./action-smoke.svg
           rm -f ./action-smoke.sarif ./action-smoke.svg
+
+      - name: Verify reusable composite GitHub Action (audit-skill mode)
+        if: github.event_name == 'push'
+        id: check-skill
+        uses: ./
+        with:
+          mode: audit-skill
+          skill-dir: skills/mcptape
+          fail-on: high
+          sarif-file: ./action-skill.sarif
+
+      - name: Check audit-skill action outputs
+        if: github.event_name == 'push'
+        env:
+          SKILL_SCORE: ${{ steps.check-skill.outputs.skill-score }}
+          SKILL_FINDINGS: ${{ steps.check-skill.outputs.total-findings }}
+        shell: bash
+        run: |
+          test "$SKILL_SCORE" = 100
+          test "$SKILL_FINDINGS" = 0
+          test -s ./action-skill.sarif
+          rm -f ./action-skill.sarif
 
   action:
     name: Offline isolation and summary checks

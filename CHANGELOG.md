@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
+### Added
+- **SkillGate Static Security Auditor (`mcptape audit-skill <dir|file>`)**:
+  - Zero-cloud-dependency static scanner for `SKILL.md`, `plugin.json`, `.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `.mcp.json`/`mcp.json`, and MCP server source files.
+  - Detects 8 real-world high-impact security rules with exact `file:line` pinpointing, scorecards (`0–100`, Grade `A–F`), and actionable remediations: `PROMPT_INJECTION`, `INVISIBLE_UNICODE` (Trojan Source `U+202E` & zero-width smuggling), `REMOTE_EXEC_PIPE`, `SECRET_EXFILTRATION`, `DESTRUCTIVE_FS`, `SSRF_IPV6_BYPASS` (Node.js WHATWG URL hex normalization bypass), `MANIFEST_DRIFT`, and `DANGEROUS_CHROME_OR_SANDBOX`.
+  - Supports `--format text|json|markdown|sarif`, `--fail-on critical|high|medium|low`, `-o/--out`, and `--sarif <file>`.
+  - Integrated `mode: audit-skill` (`skill-dir`, `fail-on`, `sarif-file`, `skill-score`) into the root composite GitHub Action (`action.yml`) inside Node 24's `--permission` read-only snapshot sandbox.
+- **Deterministic Skill Trigger & Replay Regression Gate (`mcptape eval-skill <suite.json>`)**:
+  - Evaluates declarative offline JSON suites combining positive/negative trigger queries (Precision, Recall, F1) with recorded `.mcptape.jsonl` golden cassettes to verify expected MCP tool call sequences (ordered or unordered) and block forbidden tool violations via `--fail-under <score>`.
+  - Ships runnable example suite `examples/skill-eval-suite.json`.
+- **Zero-Upload Browser Skill Audit Workbench (`docs/skill-audit.html`) & Bilingual Site (`docs/zh.html`)**:
+  - Compiles the exact same 8-rule TypeScript engine into a 31 KB zero-dependency client-side bundle (`docs/assets/skill-audit-engine.js`) with 0 network requests, 3 one-click built-in samples, risk line highlighting, and 1-click SARIF 2.1.0 / Markdown export.
+  - Added dedicated Simplified Chinese landing page `docs/zh.html`, strict self-referencing canonical URLs across all `docs/*.html` pages, updated `docs/sitemap.xml`, `docs/llms.txt`, and `docs/releases/v0.5.0.md`.
+
 ## [0.4.0] - 2026-12-27
 
 - Export local OTLP/JSON spans with typed request correlation, deterministic timestamps, argument shapes, token estimates and error or firewall status.
@@ -58,7 +73,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `mcptape replay` & `mcptape verify`: deterministic offline CI VCR stdio server and regression verifier.
 - `mcptape ui`: zero-CDN local DevTools Inspector (`http://127.0.0.1:7777`).
 
-[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/xixihhhh/mcptape/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/xixihhhh/mcptape/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xixihhhh/mcptape/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xixihhhh/mcptape/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/xixihhhh/mcptape/compare/v0.1.1...v0.2.0

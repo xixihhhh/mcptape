@@ -86,11 +86,14 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
     expect(sarif.runs[0]!.tool.driver.rules).toEqual([]);
   });
 
-  it('ships a valid root action.yml composite GitHub Action with audit/diff/verify inputs and outputs', () => {
+  it('ships a valid root action.yml composite GitHub Action with audit/audit-skill/diff/verify inputs and outputs', () => {
     const actionPath = path.join(REPO_ROOT, 'action.yml');
     expect(fs.existsSync(actionPath)).toBe(true);
     const raw = fs.readFileSync(actionPath, 'utf8').replace(/\r\n/g, '\n');
     expect(raw).toContain("using: 'composite'");
+    expect(raw).toContain('audit, audit-skill, diff, or verify');
+    expect(raw).toContain('skill-dir:');
+    expect(raw).toContain('fail-on:');
     expect(raw).toContain('sarif-file:');
     expect(raw).toContain('svg-file:');
     expect(raw).toContain('html-file:');
@@ -98,8 +101,8 @@ describe('SARIF 2.1.0 Export & Composite GitHub Action', () => {
     expect(raw).toContain('tape-file:');
     expect(raw).toContain('static-tokens:');
     expect(raw).toContain('risk-grade:');
+    expect(raw).toContain('skill-score:');
     expect(raw).toMatch(/actions\/setup-node@[a-f0-9]{40} # v7\./);
-    expect(raw).toMatch(/config:\n.*\n    required: true/);
     expect(raw).toMatch(/offline:\n.*\n.*\n    default: 'true'/);
     expect(raw).not.toContain('CMD_PARTS');
   });

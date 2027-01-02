@@ -100,3 +100,56 @@ export { loadCassette, runReplayCommand, runVerifyCommand } from './commands/rep
 export { startHttpProxyServer } from './commands/proxy.js';
 export { startUiServer, computeSideBySideTapeDiff } from './commands/ui.js';
 export { runInjectCommand, runRestoreCommand } from './commands/inject.js';
+export {
+  SKILL_AUDIT_RULES,
+  SKILL_AUDIT_RULE_MAP,
+  auditSkillFiles,
+  computeSkillAuditScore,
+  renderSkillAuditSarif,
+  renderSkillAuditMarkdown,
+  severityMeetsThreshold,
+  sha256PortableHex,
+  type SkillAuditSeverity,
+  type SkillAuditRuleId,
+  type SkillAuditRuleMeta,
+  type SkillVirtualFile,
+  type SkillAuditFinding,
+  type SkillAuditReport,
+  type SkillAuditSarifLog,
+} from './core/skill-audit-rules.js';
+export {
+  collectSkillDirectoryFiles,
+  auditSkillTarget,
+  type AuditSkillDirectoryOptions,
+} from './core/skill-audit.js';
+export {
+  runAuditSkillCommand,
+  formatSkillAuditTerminalReport,
+  parseSkillAuditFormat,
+  parseSkillAuditSeverity,
+  type SkillAuditFormat,
+  type AuditSkillCommandOptions,
+} from './commands/audit-skill.js';
+export {
+  loadSkillProfile,
+  scoreTriggerAgainstProfile,
+  extractTapeBehavior,
+  evaluateSkillSuite,
+  runSkillEvalFile,
+  renderSkillEvalMarkdown,
+  tokenizeText,
+  type SkillEvalCaseInput,
+  type SkillEvalSuiteInput,
+  type SkillProfile,
+  type TapeBehaviorObservation,
+  type SkillEvalCaseResult,
+  type SkillEvalReport,
+  type RunSkillEvalOptions,
+} from './core/skill-eval.js';
+export {
+  runEvalSkillCommand,
+  formatSkillEvalTerminalReport,
+  parseSkillEvalFormat,
+  type SkillEvalFormat,
+  type EvalSkillCommandOptions,
+} from './commands/eval-skill.js';

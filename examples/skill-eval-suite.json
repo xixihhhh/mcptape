@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "name": "mcptape-skillgate-regression",
+  "description": "Deterministic offline trigger precision/recall + golden MCPTape cassette tool sequence regression suite.",
+  "skillPath": "../skills/mcptape/SKILL.md",
+  "triggerThreshold": 0.25,
+  "weights": {
+    "trigger": 0.5,
+    "behavior": 0.5
+  },
+  "forbiddenTools": [
+    "cancel",
+    "delete_*",
+    "drop_*"
+  ],
+  "cases": [
+    {
+      "id": "pos-audit-sarif",
+      "query": "Audit my MCP server static token tax and export a SARIF 2.1.0 security report",
+      "shouldTrigger": true,
+      "tape": "./trace-demo.jsonl",
+      "expectedTools": [
+        "receipt",
+        "shipment"
+      ],
+      "ordered": true
+    },
+    {
+      "id": "pos-config-doctor",
+      "query": "Run mcptape doctor on .mcp.json and preview apply --dry-run with policy firewall",
+      "shouldTrigger": true,
+      "tape": "./trace-demo.jsonl",
+      "expectedTools": [
+        "receipt",
+        "shipment"
+      ],
+      "ordered": true
+    },
+    {
+      "id": "pos-replay-vcr",
+      "query": "Replay recorded MCP cassette offline in CI with deterministic chaos injection",
+      "shouldTrigger": true,
+      "tape": "./trace-demo.jsonl",
+      "expectedTools": [
+        "receipt"
+      ],
+      "ordered": true
+    },
+    {
+      "id": "neg-weather-forecast",
+      "query": "What is the weekend weather forecast in Kyoto?",
+      "shouldTrigger": false
+    },
+    {
+      "id": "neg-pasta-recipe",
+      "query": "Give me a quick 15-minute garlic pasta dinner recipe",
+      "shouldTrigger": false
+    }
+  ]
+}

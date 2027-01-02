@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://xixihhhh.github.io/mcptape/">在线交互式文档与演示</a>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://xixihhhh.github.io/mcptape/zh.html">中文文档首页</a> · <a href="https://xixihhhh.github.io/mcptape/skill-audit.html?lang=zh">零上传浏览器 Skill 审计台</a>
 </p>
 
 ---
 
 # `mcptape`
 
-> **MCP（Model Context Protocol）生态的 Token 主动瘦身代理、声明式参数防火墙、多服务复用器（Mux）、混沌测试引擎、防 Rug-Pull 契约锁与实时 SSE 示波器面板。**
+> **MCP & Agent Skill 静态安全审计（SkillGate 8 大规则 / SARIF 2.1.0）、确定性触发与录像行为门禁（`eval-skill`）、Token 主动瘦身代理、声明式参数防火墙、多服务复用器（Mux）、防 Rug-Pull 契约锁与实时 SSE 示波器面板。**
 
 现代 Coding Agent（Claude Code、Cursor、Codex、Windsurf、VS Code）普遍接入了大量 stdio 与 Streamable HTTP MCP Server，但开发者长期面临三大黑盒痛点：
 
@@ -26,7 +26,37 @@
 2. **工具投毒（Rug-Pull）与危险参数失控：** 工具描述暗藏提示词注入（`<IMPORTANT>`、零宽 Unicode `U+200B`、窃取 `.env` / `~/.ssh/id_rsa`），或 Agent 误传入 `rm -rf`、`curl | sh`、`DROP TABLE` 等高危参数。
 3. **多服务割裂与 CI 回归困难：** 同时编排多个 stdio MCP Server、压测 Agent 重试韧性，以及在 CI 中零外部 API 费用稳定复现回归测试。
 
-**`mcptape` v0.4.0** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 支持 **Homebrew 一键安装**与跨 macOS / Linux / Windows、Node 20/22/24 开箱即用。
+**`mcptape` v0.5.0（SkillGate）** 以**零原生插件**、**零运行时依赖**的纯 TypeScript 架构一次补齐全部能力 —— 覆盖 **Agent Skill 8 大高危规则静态安全审计**、**确定性触发与录像门禁**与**零上传浏览器审计台**，支持 **Homebrew 一键安装**与跨 macOS / Linux / Windows、Node 20/22/24 开箱即用。
+
+---
+
+## 🛡️ v0.5.0 重磅升级 · SkillGate（`audit-skill`、`eval-skill` 与零上传浏览器审计台）
+
+### 1. 8 大高危规则静态安全审计（`mcptape audit-skill`）
+
+零云端依赖扫描任意插件/Skill 目录（`SKILL.md`、`plugin.json`、`.claude-plugin/`、`.codex-plugin/`、`.cursor-plugin/`、`.mcp.json`/`mcp.json` 及 MCP Server 源码），精准定位行号并支持 `--format text|json|markdown|sarif` 与 `--fail-on critical|high|medium|low`：
+
+```bash
+# 本地扫描插件/Skill 目录并输出评分卡与修复建议
+mcptape audit-skill ./my-plugin --format text --fail-on high
+
+# 导出 GitHub Code Scanning 兼容的 SARIF 2.1.0 或 Markdown 报告
+mcptape audit-skill ./my-plugin --format sarif --fail-on high -o skillgate.sarif
+```
+
+覆盖 8 大真实高危规则：`PROMPT_INJECTION`（隐藏指令覆盖 / `<system>` 标签 / 隐藏 HTML 注释注入）、`INVISIBLE_UNICODE`（Trojan Source `U+202E` 及零宽字符）、`REMOTE_EXEC_PIPE`（`curl | sh` / `wget | bash` / `eval`）、`SECRET_EXFILTRATION`（`process.env` / `.env` / `~/.ssh` 外发窃密）、`DESTRUCTIVE_FS`（`rm -rf /` / `rm -rf ~` / `git push --force`）、`SSRF_IPV6_BYPASS`（易被 Node.js WHATWG URL 十六进制规范化绕过的弱 IPv6 正则）、`MANIFEST_DRIFT`（跨平台清单版本、MCP 入口及工具漂移）、`DANGEROUS_CHROME_OR_SANDBOX`（硬编码 `--no-sandbox` / `NODE_TLS_REJECT_UNAUTHORIZED=0`）。
+
+**零上传浏览器互动审计台：** [https://xixihhhh.github.io/mcptape/skill-audit.html?lang=zh](https://xixihhhh.github.io/mcptape/skill-audit.html?lang=zh) — 与 CLI 运行完全同一套 8 规则引擎，内置「隐藏 Trojan Source 恶意 Skill」「弱 IPv6 SSRF + 清单漂移插件」「干净生产 Skill」三套一键样本，实时高亮风险行号并一键导出 SARIF / Markdown。
+
+### 2. 确定性 Skill 触发与行为回归门禁（`mcptape eval-skill`）
+
+基于声明式离线 JSON 评测集对正负向触发查询计算 Precision / Recall / F1，并回放 MCPTape 黄金录像校验期望工具序列与禁止工具黑名单，使用 `--fail-under <score>` 接入 CI 门禁：
+
+```bash
+mcptape eval-skill examples/skill-eval-suite.json --fail-under 90
+```
+
+完整发版说明见 [`docs/releases/v0.5.0.md`](docs/releases/v0.5.0.md)。
 
 ---
 
@@ -60,7 +90,7 @@ mcptape apply --write --config .mcp.json --max-response-tokens 1200
 可用 `brew install xixihhhh/tap/mcptape` 安装。也可在空目录中用 Node.js 20+ 运行下方命令。首次用 `npx` 需联网下载发行包，npm 会使用本地缓存。
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape audit --demo
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape audit --demo
 ```
 
 ## v0.4.0 链路导出、自定义脱敏和前缀偏移
@@ -113,7 +143,7 @@ mcptape audit --demo --html report.html --svg token-tax-card.svg --sarif securit
 在 `http://127.0.0.1:7777` 启动零外链 CDN、100% 本地离线面板：支持 **`/api/events` SSE 实时推送**、**实时搜索与多维筛选栏**（关键词 / 服务 / 方法 / 状态 / 最小 Token）、**Token 节省 KPI 指标卡**、**静态 vs 运行时火焰图**、**Rug-Pull 与防火墙拦截详情**以及**左右并排磁带对比（Side-by-Side Tape Diff）**。
 
 ```bash
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape ui ~/.mcptape/tapes
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape ui ~/.mcptape/tapes
 ```
 
 <p align="center">
@@ -123,10 +153,12 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mc
 
 ---
 
-## ✨ v0.4.0 核心能力全景
+## ✨ v0.5.0 核心能力全景
 
 | 核心能力 | 命令 | 说明 |
 | --- | --- | --- |
+| **SkillGate 8 规则静态安全审计** | `mcptape audit-skill <dir\|file>` | 离线扫描 `SKILL.md`、`plugin.json`、`.claude/.codex/.cursor` 清单与 MCP 源码的 8 大高危漏洞，精确到文件行号，支持 `text\|json\|markdown\|sarif`、`--fail-on` 及[零上传浏览器审计台](https://xixihhhh.github.io/mcptape/skill-audit.html?lang=zh)。 |
+| **确定性 Skill 触发与录像门禁** | `mcptape eval-skill <suite.json>` | 离线计算正负向触发 Precision/Recall/F1，结合 `.mcptape.jsonl` 黄金录像校验期望工具序列与禁止工具黑名单，支持 `--fail-under` 接入 CI。 |
 | **自动体检与安全配置补丁（Config Doctor）** | `mcptape doctor` / `mcptape apply` | 扫描本地 Claude Code / Cursor / Codex / Windsurf / VS Code 或 `--config <path>`，识别未包裹 stdio 服务与未锁版本 `npx -y` / `uvx` 风险；`--dry-run` 输出清晰 Unified Diff 预览，`--write` 自动生成带时间戳 `.mcptape.bak` 备份再包裹为 `mcptape wrap --compress-tools --max-response-tokens <N> [--policy <file>] -- ...`，随时可用 `mcptape apply --restore <bak>` 无损回滚。 |
 | **零外链离线交互式 HTML 审计报告** | `mcptape audit --html report.html` | 生成单文件、零 CDN 的交互式 Token 税与安全态势报告，沿用 Braun/TE 黑曜石（`#09090B`）+ 琥珀金（`#F59E0B`）示波器视觉，支持实时检索、严重级别筛选、可展开工具明细排序、明暗切换与一键导出 JSON。 |
 | **Token 税、投毒扫描与 SARIF 2.1.0 导出** | `mcptape audit` | 自动发现 5 大客户端 MCP 配置，量化静态上下文消耗与 200k 窗口占比，扫描提示词注入 / 隐形 Unicode / 凭据窃取 / 影子参数 / 宽泛 Shell / 未锁版本 `npx -y` / Schema 膨胀，支持 `--html`、`--svg`、`--sarif`、`--json`、`--strict`、`--budget`。 |
@@ -144,22 +176,22 @@ npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mc
 
 ```bash
 # 1. 初始化声明式参数防火墙并演练拦截高危命令（返回 -32093）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy init
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape policy test \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape policy init
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape policy test \
   --policy mcptape.policy.yaml \
   --server workspace-shell \
   --tool run_command \
   --args '{"command":"rm -rf /"}'
 
 # 2. 一键聚合多台 MCP Server + Schema 瘦身 + 超大响应落盘 + 策略防火墙
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape mux \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape mux \
   --config examples/demo-mcp.json \
   --policy mcptape.policy.yaml \
   --compress-tools \
   --max-response-tokens 400
 
 # 3. 带确定性随机种子的混沌测试（验证 Agent 遇到 503/429/延迟尖刺时的重试逻辑）
-npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.4.0/mcptape-0.4.0.tgz mcptape replay session.mcptape.jsonl \
+npx -y --package https://github.com/xixihhhh/mcptape/releases/download/v0.5.0/mcptape-0.5.0.tgz mcptape replay session.mcptape.jsonl \
   --chaos-delay-ms 50-200 \
   --chaos-error-rate 0.25 \
   --chaos-seed 42
@@ -182,8 +214,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: xixihhhh/mcptape@7efce888c4a116810e3d137c5377ac013a23b411
+      - uses: xixihhhh/mcptape@v0.5.0
         with:
+          mode: audit-skill
+          skill-dir: .
+          fail-on: high
+          sarif-file: skillgate.sarif
+      - uses: xixihhhh/mcptape@v0.5.0
+        with:
+          mode: audit
           config: .mcp.json
           offline: 'true'
           strict: 'true'
